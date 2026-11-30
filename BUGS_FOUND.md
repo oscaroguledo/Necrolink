@@ -1,6 +1,6 @@
 # Bugs Found by Property-Based Testing
 
-This document catalogs every bug discovered in the URL normalizer through property-based testing with `fast-check`. Each bug was caught by generating thousands of random URLs and verifying invariants that manual testing would likely miss.
+This document catalogs every bug discovered through property-based testing with `fast-check`: seven in the URL normalizer, one in the citation date parser and two in the Wayback client. Each was caught by generating thousands of random inputs and verifying invariants that manual testing would likely miss.
 
 ---
 
@@ -457,9 +457,9 @@ which also keeps the server responsive to other requests during long parses.
 ## Summary: The Value of Property-Based Testing
 
 ### Bugs Caught
-- **7 bugs** discovered through property-based testing
-- **4 high/medium severity** bugs that would cause production issues
-- **3 edge cases** that would cause inconsistent behavior
+- **10 bugs** discovered through property-based testing (7 URL normalizer, 1 date parser, 2 Wayback client)
+- **8 high/medium severity** bugs that would cause production issues
+- **2 low-severity** edge cases that would cause inconsistent behavior
 
 ### Why Manual Testing Failed
 Manual testing typically focuses on:

@@ -155,19 +155,77 @@ node scripts/test-wayback.js https://example.com
 
 ## Deployment
 
-### AWS Amplify
+### Vercel (simplest)
 
-```bash
-amplify init
-amplify add hosting
-amplify publish
-```
+1. On vercel.com, **Add New → Project** and import the GitHub repository.
+2. Optional AI analysis: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` under
+   **Settings → Environment Variables**.
+3. Deploy, open the URL and click **Try the demo document**.
 
-### Vercel (Alternative)
+`/api/check` streams for up to 300 seconds (`maxDuration`). Requests can land
+on different server instances, so the in-memory caches are not always warm:
+run the demo once before recording.
 
-```bash
-vercel
-```
+### AWS Lightsail (one long-running server)
+
+Use this if you want the caches and Internet Archive pacing in one process.
+(Amplify Hosting does not fit: it documents Next.js up to 15 and cuts SSR
+responses at about 30 seconds.)
+
+1. In the Lightsail console, create an instance: Linux, **OS Only → Ubuntu 24.04**,
+   the 2 GB plan (`next build` needs the memory).
+2. **Networking**: attach a static IP, and open ports 80 and 443 (HTTPS).
+3. Connect with SSH and install Node 22, Caddy and the app:
+
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+   sudo apt-get install -y nodejs git caddy
+   git clone https://github.com/oscaroguledo/Necrolink.git && cd Necrolink
+   npm ci && npm run build
+   ```
+
+4. Optional AI analysis: put `KIRO_API_KEY` and `KIRO_API_BASE_URL` in `.env.local`.
+5. Run it as a service (`sudo nano /etc/systemd/system/necrolink.service`):
+
+   ```ini
+   [Unit]
+   Description=Necrolink
+   After=network-online.target
+
+   [Service]
+   User=ubuntu
+   WorkingDirectory=/home/ubuntu/Necrolink
+   Environment=NODE_ENV=production PORT=3000
+   ExecStart=/usr/bin/npm start
+   Restart=on-failure
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   ```bash
+   sudo systemctl daemon-reload && sudo systemctl enable --now necrolink
+   ```
+
+6. HTTPS with Caddy. Without a domain, use sslip.io: for the static IP
+   `3.91.20.7`, the name is `3-91-20-7.sslip.io`. In `/etc/caddy/Caddyfile`:
+
+   ```
+   3-91-20-7.sslip.io {
+       reverse_proxy localhost:3000
+   }
+   ```
+
+   ```bash
+   sudo systemctl reload caddy
+   ```
+
+7. Open `https://3-91-20-7.sslip.io`, click **Try the demo document**, and check
+   the cards appear one by one (streaming works).
+
+Logs: `journalctl -u necrolink -f` (one JSON line per event). To update:
+`git pull && npm ci && npm run build && sudo systemctl restart necrolink`.
+
 
 ## Troubleshooting
 
@@ -178,10 +236,8 @@ npm install
 ```
 
 ### PDF extraction fails
-Ensure `pdf-parse` is installed:
-```bash
-npm install pdf-parse
-```
+PDFs are parsed with `pdfjs-dist`; reinstall dependencies with `npm ci`.
+Encrypted and corrupt PDFs are rejected with a clear error.
 
 ### Wayback API timeouts
 Check rate limiting settings in `.env.local`:
@@ -190,10 +246,7 @@ WAYBACK_RATE_LIMIT=5
 ```
 
 ### Tests hanging
-Kill background processes:
-```bash
-pkill -f jest
-```
+`npm test` starts Vitest in watch mode; use `npx vitest run` for a single run.
 
 ## Contributing
 

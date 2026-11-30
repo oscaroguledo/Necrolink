@@ -1,6 +1,8 @@
 # 👻 Kiro Demo Checklist for Necrolink
 
-This document tracks **how** you're using Kiro IDE features for the hackathon write-up and judging criteria.
+This document tracks **how** Kiro IDE features were used, for the hackathon write-up and judging criteria.
+
+The quoted paragraphs are drafts for the write-up. Keep only what matches what you actually did in Kiro: judges compare the write-up with the repository.
 
 ## 🎯 Kiro Features to Demonstrate
 
@@ -12,15 +14,17 @@ This document tracks **how** you're using Kiro IDE features for the hackathon wr
 - `.kiro/steering/product-vision.md` - The spooky theme and UX principles
 - `.kiro/steering/technical-conventions.md` - Code standards, architecture, testing strategy
 - `.kiro/steering/api-guidelines.md` - Rate limits, caching, error handling for external APIs
+- `.kiro/steering/working-with-existing-code.md` - Extend, never rewrite; never weaken a test; the security settings that must not be removed
 
 **How it helps**:
 - Kiro always knows the spooky theme when writing UI components
-- Every API integration follows rate-limiting best practices automatically
-- TypeScript strict mode and Result types are used consistently
+- Every API integration follows the Internet Archive's rate limits
+- TypeScript strict mode is used consistently
 - Property-based testing is always considered for parsers
+- Rewrites can no longer silently drop security settings or replace tests with weaker ones
 
-**For the write-up**: 
-> "Steering files act as persistent project memory. When I asked Kiro to build the URL parser, it automatically wrote property-based tests because that's documented in technical-conventions.md. When designing the results UI, it used the graveyard metaphor from product-vision.md without me repeating it."
+**For the write-up**:
+> "Steering files act as persistent project memory. technical-conventions.md asks for property-based tests on every parser, so they were planned from the first spec. After an early rewrite quietly removed security settings and weakened tests, I added working-with-existing-code.md, which lists what must never be removed and makes Kiro run the full check before calling a task done."
 
 ### 2. Specs ✅ (Feature Documentation)
 
@@ -39,94 +43,82 @@ This document tracks **how** you're using Kiro IDE features for the hackathon wr
 - Testing strategy specified
 
 **For the write-up**:
-> "Each spec defined property-based tests before implementation. The link-extraction spec caught URL normalization bugs that manual tests would have missed."
+> "Each spec listed the properties to test before any code existed. Those property tests then found bugs in the specs' own code sketches: the spec 02 sketch picked the closest archived copy by subtracting timestamps as integers, and the spec 01 sketch let 'April 31' roll over to May 1."
 
 ### 3. Hooks ✅ (Automated Workflows)
 
 **Purpose**: Run commands or prompts automatically on file events.
 
-**What we created**:
-- `test-on-save.json` - Runs tests whenever `.ts` or `.tsx` files are saved
-- `update-readme-on-spec-change.json` - Agent prompt to sync README when specs change
-
-**What we'll create**:
-- `lint-kiro-folder.json` - Verify steering files and specs follow conventions
-- `property-test-on-commit.json` - Run property tests before allowing commits
+**What we created** (`.kiro/hooks/`):
+- `test-on-save.json` - After Kiro edits a `.ts` or `.tsx` file, runs the tests affected by uncommitted changes
+- `verify-after-task.json` - After each spec task, type-checks, lints and runs the whole suite
+- `update-readme-on-spec-change.json` - Agent prompt to sync the README when specs change
 
 **How it helps**:
 - Immediate feedback loop when coding
+- A spec task can never quietly break earlier work
 - Documentation stays in sync automatically
-- No forgotten test runs
 
 **For the write-up**:
-> "The test-on-save hook provided instant feedback during development. The README-sync hook meant documentation never lagged behind implementation."
+> "The test-on-save hook gave instant feedback during development. The verify-after-task hook runs the full suite after every spec task, so a task can't pass by breaking something it didn't touch. The README-sync hook kept the documentation in step with the specs."
 
-### 4. Custom MCP Server 🚧 (The Star Feature)
+### 4. Custom MCP Server ✅ (The Star Feature)
 
-**Purpose**: Build a Wayback Machine MCP server for seamless API integration in Kiro.
+**Purpose**: A Wayback Machine MCP server, so Kiro can query the Internet Archive while I write code.
 
-**What we'll create**:
+**What we built**:
 ```
-.kiro/mcp-servers/wayback/
-├── index.ts
-├── server.json
+mcp-wayback/
+├── server.ts          # stdio MCP server (npm run mcp:wayback)
+├── tools.ts           # the three tools, on the same code as the app
+├── stdio-logging.ts   # logs to stderr so stdout stays clean for MCP
 └── README.md
+.kiro/settings/mcp.json  # registers it with Kiro as "necrolink-wayback"
 ```
 
-**Tools it will expose**:
-- `wayback_search` - Query CDX API for snapshots
-- `wayback_get` - Fetch archived page content
-- `wayback_closest` - Find snapshot closest to date
+**Tools it exposes**:
+- `find_snapshot` - The archived copy closest to a date (or the newest)
+- `list_snapshots` - Distinct captures of a URL over time
+- `check_link` - Necrolink's full check: living, ghost, lost soul or zombie, with the reason
 
-**How it helps**:
-- Use Wayback API directly in Kiro chat
-- Test the API while building
-- Share with other Kiro users
+It reuses the app's code, so the same protections apply: no private addresses are fetched, Internet Archive requests are paced, and it backs off for 5 minutes if the Archive pushes back.
+
+**Still to do**: take a screenshot of Kiro's chat calling one of the tools.
 
 **For the write-up**:
-> "The custom Wayback Machine MCP server was the most valuable Kiro feature. I could test API queries directly in the IDE, debug rate limiting issues in real-time, and the server itself became a reusable deliverable. Other developers can install it and use the Wayback Machine in their Kiro sessions."
+> "The custom Wayback Machine MCP server gives Kiro the same archive tools as the app. I could ask Kiro, in the editor, when a page stopped being archived as a working copy, and check the answer against what Necrolink reported. The server is a standalone deliverable: other developers can add it to their own Kiro setup."
 
-### 5. Property-Based Testing 🚧 (Innovation Points)
+### 5. Property-Based Testing ✅ (Innovation Points)
 
 **Purpose**: Catch edge cases in parsers that manual tests would miss.
 
-**What we'll test**:
-- URL normalization is idempotent: `normalize(normalize(x)) === normalize(x)`
-- URL normalization preserves domain and path
-- Date extraction never crashes (even on garbage input)
-- Document reconstruction preserves non-URL content
-
-**How it helps**:
-- Found bugs before users did
-- Increased confidence in parsers
-- Great content for the blog post
+**What we test** (`tests/property/`):
+- URL normalization is idempotent: `normalize(normalize(x)) === normalize(x)`, and keeps the domain and path
+- Date extraction never crashes and rejects impossible dates
+- The chosen archived copy is always the closest in real time; the rate limiter never exceeds its limit
+- Export changes only the links it should, leaves the rest byte-for-byte identical, and exporting an export again changes nothing
 
 **For the write-up**:
-> "Property-based testing caught X bugs in URL normalization:
-> 1. URLs with multiple consecutive slashes weren't handled
-> 2. Tracking parameters in fragments were preserved
-> 3. IDN domains caused crashes
-> Each bug was found automatically by generating thousands of random URLs."
+> "Property-based testing caught 10 bugs (all in [BUGS_FOUND.md](BUGS_FOUND.md)), including:
+> 1. Picking the closest archived copy by subtracting `YYYYMMDDhhmmss` timestamps as integers made a 1-second gap look 8.87 billion apart, so the wrong version of a page was resurrected.
+> 2. 'April 31' in a citation silently became May 1, so a link would be resurrected from the wrong day.
+> 3. The rate limiter let concurrent callers through together, bursting past the Internet Archive's limit.
+> 4. URL normalization was not idempotent: removing every tracking parameter left a trailing `?`, and options were not deep-merged with the defaults.
+> Each was found by generating thousands of random inputs and checking an invariant, and fast-check shrank each failure to a minimal example."
 
-### 6. Kiro CLI or Web 🚧 (Bonus Points)
+### 6. Kiro CLI or Web (Bonus Points)
 
-**Purpose**: Try Kiro outside the IDE for at least one task.
+**Status**: Not used yet. Everything so far was done in the Kiro IDE.
 
-**What we'll try**:
-- Run Kiro CLI to generate test fixtures
-- Use Kiro Web to write the blog post
-- Or: Use CLI to debug a tricky API integration
-
-**For the write-up**:
-> "I used the Kiro CLI to [specific task]. It was [comparison to IDE experience]."
+If you try it before December 4, pick one small real task (for example, regenerating the PDF test fixtures in `tests/fixtures/` or asking it to review `mcp-wayback/`), then write one or two sentences on what you did and how it compared with the IDE. If you don't use it, leave it out of the write-up; it's a bonus, not a requirement.
 
 ## 📝 Write-Up Structure
 
 ### Section 1: The Problem
-Link rot is real. (Statistics from Pew Research)
+Link rot is real. Pew Research ("When Online Content Disappears", May 2024): 38% of web pages that existed in 2013 were no longer accessible a decade later. Check the figure against the report before publishing.
 
 ### Section 2: The Solution
-Necrolink resurrects dead links and catches zombies.
+Necrolink resurrects dead links from the Internet Archive, flags zombies (links that still load but no longer show what was cited), and says plainly when a link can't be saved.
 
 ### Section 3: How Kiro Accelerated Development
 
@@ -134,6 +126,7 @@ Necrolink resurrects dead links and catches zombies.
 - Product vision kept UI consistent
 - Technical conventions enforced best practices
 - API guidelines prevented rate-limit issues
+- Working-with-existing-code stopped rewrites from dropping security settings or weakening tests
 
 #### 3.2 Specs Drove Quality
 - Clear success criteria
@@ -142,94 +135,90 @@ Necrolink resurrects dead links and catches zombies.
 
 #### 3.3 Hooks Automated the Tedious
 - Test-on-save provided instant feedback
+- Verify-after-task kept every spec task from breaking earlier work
 - README stayed in sync automatically
 
 #### 3.4 Custom MCP Server (The Highlight)
-- Built Wayback Machine server
-- Tested API directly in IDE
-- Server is now a standalone deliverable
+- Built the Wayback Machine server (`find_snapshot`, `list_snapshots`, `check_link`)
+- Queried the archive directly in the IDE
+- Server is a standalone deliverable
 - [Screenshot of using MCP server in Kiro]
 
 #### 3.5 Property-Based Testing Caught Real Bugs
-- List actual bugs found
+- The 10 bugs in BUGS_FOUND.md, with the counterexamples fast-check found
 - Show the test code that caught them
 - Explain why manual tests would have missed them
 
-### Section 4: AWS Integration
-- Deployed on AWS Amplify
-- Used S3 for temporary file storage
-- CloudWatch for logging
-- Secrets Manager for API keys
+### Section 4: Hosting
+The rules ask for a URL to the working app, not a particular host. Fill in once deployed (see [QUICKSTART.md](QUICKSTART.md#deployment)):
+- Where it runs, and that results stream as they are checked
+- The Kiro API key is kept in the host's settings, not in the repository
+- Logs are one JSON line per event, without filenames or cited URLs
 
 ### Section 5: Innovation
 - Public API (Internet Archive)
 - Novel zombie detection
-- Property-based testing on parsers
+- Property-based testing on parsers, the archive client and export
 - Custom MCP server
 
 ### Section 6: Demo
 - Link to video (< 3 minutes)
 - Link to live deployment
-- Link to repository
+- Link to repository: https://github.com/oscaroguledo/Necrolink
 
 ## 🎬 Video Script (< 3 minutes)
 
-### 0:00–0:20 Hook
-"Links rot. Here's an academic paper with 40 citations. Let me show you how many are already dead."
-
-### 0:20–0:40 Upload
-Upload the PDF to Necrolink, show the graveyard loading animation.
-
-### 0:40–1:20 Results
-"9 ghosts resurrected from the archive, 2 lost souls with no copy, 3 zombies (changed content), 26 living. Look at this zombie: it used to be a research page, now it's a gambling site."
-
-### 1:20–2:00 Kiro MCP Server
-"I built this using Kiro IDE. Here's the custom Wayback Machine MCP server I created—I can query the Internet Archive directly in my editor."
-
-### 2:00–2:30 Property-Based Testing
-"Kiro's property-based testing caught bugs in the URL parser that I would have missed. Here's one: [show test code and bug it caught]."
-
-### 2:30–3:00 Resurrection
-"Now watch: I resurrect all the dead links with one click. The fixed document replaces broken URLs with archived snapshots. Download and done."
+The full script, with timings and what to say, is in [docs/DEMO.md](docs/DEMO.md). It uses the built-in demo document, whose results are known in advance.
 
 ## 📊 Impact Metrics for Demo
 
-Prepare a real document with known broken links:
+The demo document (**Try the demo document** button) has 7 real links, each run through the real checker in November 2026:
 
-**Target**: A published academic paper from 2015–2018
-- Expected: 30–50 citations
-- Expected dead links: 20–30%
-- Expected zombies: 5–10%
+| Link | Result |
+|---|---|
+| GeoCities SiliconValley | 🧟 Zombie: now redirects to Yahoo; archived 1999 copy |
+| AltaVista | 🧟 Zombie: now redirects to Yahoo Search; archived 2001 copy |
+| White House technology agenda | 👻 Ghost: 404 now; resurrected from 2014-12-30, the date it was cited |
+| Google Reader | 🪦 Lost soul: 404, and only login redirects were archived |
+| Project dataset | 🪦 Lost soul: the domain never existed |
+| Wikipedia, Example Domain | 🕯️ Living |
 
-**Where to find it**: 
-- arXiv (open access)
-- A professor's course syllabus (with permission)
-- Your own undergraduate thesis
+**Optional, for extra impact**: also run a real open-access paper from arXiv (2015–2018) and quote its real counts. Run it before recording, and use only the numbers Necrolink actually shows.
 
-**Demo script**:
-1. "This is [Paper X] published in [Year]"
-2. "It has 42 links in the references"
-3. Upload → Show graveyard view
-4. "11 are dead (404s)"
-5. "3 are zombies—look, this link now points to a casino"
-6. Click "Resurrect All"
-7. Download fixed document
-8. "Here's the before and after in the PDF"
+**Demo steps**:
+1. Click **Try the demo document**
+2. Show the graveyard filling in as results stream
+3. Point out the White House ghost, the GeoCities zombie and the Google Reader lost soul
+4. Untick one link, then **Preview** the fixed document
+5. **Download fixed document** and show the before and after
+6. Switch to Kiro and show the MCP server answering an archive question
 
 ## ✅ Final Checklist
 
 ### Before Submitting
-- [ ] All commits after Oct 30, 2024
-- [ ] MIT License visible on GitHub
-- [ ] `.kiro/` folder committed (not in `.gitignore`)
-- [ ] README is comprehensive
-- [ ] Video is < 3 minutes, uploaded to YouTube (unlisted)
+- [x] All commits made during the hackathon (first commit 2026-11-12)
+- [x] MIT License visible on GitHub
+- [x] `.kiro/` folder committed (not in `.gitignore`)
+- [x] README is comprehensive
+- [ ] Video is < 3 minutes, uploaded to YouTube as **public**
 - [ ] Write-up mentions Kiro features used
-- [ ] Blog post published
-- [ ] Live demo deployed on AWS
+- [ ] Category chosen (Resurrection or Costume Contest)
+- [ ] Blog post published on a third-party platform, saying it was written for the Kiroween 2026 hackathon
+- [ ] Social post that starts with #KiroweenHackathon26, written in your own words (judged on original thoughts vs AI writing), URL added to the submission
+- [ ] Working app URL in the submission, free and open to judges until the Judging Period ends (Jan 29, 2027, 1:00 PM Pacific). It must work without the Kiro API: redeemed Kiro credits expire Dec 31, 2026
+- [ ] Kiro credits requested by Dec 1, 2026, 12:00 PM Pacific (if wanted) and redeemed by Dec 4
+- [ ] Any pre-existing code, and any work done with tools other than Kiro, disclosed in the submission
+- [ ] Video checked for third-party trademarks (the demo shows GeoCities, Yahoo, AltaVista, Google Reader); ask the Hackathon Manager in writing before the deadline if unsure
 
 ### Write-Up Must Include
-- [ ] List of Kiro features used (steering, specs, hooks, MCP server)
+The rules list these questions; answer the ones that apply:
+- [ ] Kiro IDE, CLI, Web, Crew: which you used and how they differed
+- [ ] Custom agents, and Kiro powers, if you used any
+- [ ] Hooks: what each automated and how it helped
+- [ ] Specs: how they were structured, and how spec-driven compared with vibe coding
+- [ ] Steering: which strategy made the biggest difference
+- [ ] MCP: what the Wayback server made possible
+- [ ] Property-based testing: what it caught that unit tests missed
 - [ ] Custom MCP server description + code link
 - [ ] Property-based testing bugs found (with examples)
 - [ ] Screenshot of MCP server in action
@@ -245,11 +234,11 @@ Prepare a real document with known broken links:
 
 ---
 
-**Next Steps**:
-1. Install dependencies and start implementing link extraction
-2. Write property-based tests for URL normalization
-3. Create the Wayback Machine MCP server
-4. Document every bug the property tests catch
-5. Take screenshots of Kiro features in action
+**Next Steps** (deadline: December 4, 2026, 2:00 PM Pacific):
+1. Deploy (Vercel is enough) and add the live URL to the README
+2. Take the MCP server screenshot in Kiro
+3. Record the video from [docs/DEMO.md](docs/DEMO.md) and upload it to YouTube as public
+4. Write the write-up, blog post and social post from the drafts above
+5. Submit
 
 Good luck! 🚀👻
