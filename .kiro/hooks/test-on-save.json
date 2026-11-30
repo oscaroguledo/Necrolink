@@ -1,16 +1,12 @@
 {
-  "version": "v1",
-  "hooks": [
-    {
-      "name": "Run Tests on Save",
-      "trigger": "PostFileSave",
-      "description": "After the agent edits a TypeScript file, run the tests affected by uncommitted changes (vitest run exits; plain npm test would start watch mode and never finish)",
-      "matcher": "\\.(ts|tsx)$",
-      "action": {
-        "type": "command",
-        "command": "npx vitest run --changed --passWithNoTests"
-      },
-      "timeout": 180
-    }
-  ]
+  "name": "test-on-save",
+  "description": "Run tests when TypeScript files change",
+  "trigger": {
+    "type": "file",
+    "pattern": "src/**/*.{ts,tsx}"
+  },
+  "action": {
+    "type": "command",
+    "command": "npx vitest run --changed --passWithNoTests"
+  }
 }

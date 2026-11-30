@@ -1,0 +1,12 @@
+{
+  "name": "lint-on-save",
+  "description": "Run linter when TypeScript files change",
+  "trigger": {
+    "type": "file",
+    "pattern": "src/**/*.{ts,tsx}"
+  },
+  "action": {
+    "type": "command",
+    "command": "npx eslint src --max-warnings 0"
+  }
+}
