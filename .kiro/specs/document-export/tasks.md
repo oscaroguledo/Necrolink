@@ -128,7 +128,7 @@
   - Allow deselecting links
 
 - [x] **Task 7.3**: Batch export
-  - _"Download all (.zip)": every document checked in the visit, plus necrolink-summary.md._
+  - _"Download all (.zip)": every document checked in the visit, plus necrolink-summary.md. The GraveyardContext tracks `scannedDocuments` (Map by filename) and saves the current document on "Keep this, check another". The graveyard page counts `batchCount = scannedDocuments.size + (checked ? 1 : 0)` and exports with `exportBatch()`. The zip holds each fixed file plus necrolink-summary.md (table per document from X-Necrolink-Stats header). Filenames never collide (`uniqueName()` adds -2, -3...). Unit tests verify zip contents, name collisions, and escaping of `|` in the summary (tests/unit/client-api.test.ts)._
   - Export multiple documents as zip
   - Include summary report
 

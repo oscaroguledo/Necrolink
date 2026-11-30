@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import type { ExtractedDocument, ClientResult } from '@/lib/client/api';
+import type { ExtractedDocument, ClientResult, ScannedDocument } from '@/lib/client/api';
 
 interface GraveyardState {
   // Current document
@@ -23,6 +23,9 @@ interface GraveyardState {
   // Selected links for export
   selected: Set<string>;
   
+  // All documents checked in this visit (batch export)
+  scannedDocuments: Map<string, ScannedDocument>;
+  
   // Actions
   setFile: (file: File | null) => void;
   setExtractionResult: (result: ExtractedDocument | null, content?: string) => void;
@@ -32,6 +35,8 @@ interface GraveyardState {
   setIsChecking: (value: boolean) => void;
   setError: (error: string | null) => void;
   toggleSelected: (linkId: string) => void;
+  saveScannedDocument: () => void;
+  forgetAllScanned: () => void;
   resetAll: () => void;
 }
 
@@ -49,6 +54,7 @@ export function GraveyardProvider({ children }: { children: ReactNode }) {
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [scannedDocuments, setScannedDocuments] = useState<Map<string, ScannedDocument>>(new Map());
 
   const setExtractionResult = useCallback((result: ExtractedDocument | null, contentText?: string) => {
     setExtractionResultState(result);
@@ -84,6 +90,25 @@ export function GraveyardProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const saveScannedDocument = useCallback(() => {
+    if (!extractionResult) return;
+    
+    setScannedDocuments(prev => {
+      const next = new Map(prev);
+      next.set(extractionResult.filename, {
+        doc: extractionResult,
+        content,
+        results: checkResults,
+        selected,
+      });
+      return next;
+    });
+  }, [extractionResult, content, checkResults, selected]);
+
+  const forgetAllScanned = useCallback(() => {
+    setScannedDocuments(new Map());
+  }, []);
+
   const resetAll = useCallback(() => {
     setFile(null);
     setExtractionResultState(null);
@@ -106,6 +131,7 @@ export function GraveyardProvider({ children }: { children: ReactNode }) {
     isChecking,
     error,
     selected,
+    scannedDocuments,
     setFile,
     setExtractionResult,
     addCheckResult,
@@ -114,6 +140,8 @@ export function GraveyardProvider({ children }: { children: ReactNode }) {
     setIsChecking,
     setError,
     toggleSelected,
+    saveScannedDocument,
+    forgetAllScanned,
     resetAll,
   };
 

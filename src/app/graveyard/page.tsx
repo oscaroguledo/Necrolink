@@ -10,7 +10,7 @@ import { LinkList } from '@/components/graveyard/LinkList';
 import { ScanProgress } from '@/components/ScanProgress';
 import { ExportBar } from '@/components/ExportBar';
 import { STATUS_ORDER, type ResultStatus } from '@/components/status';
-import { exportDocument, saveFile, ApiError, type ClientLink, type ClientResult } from '@/lib/client/api';
+import { exportDocument, exportBatch, saveFile, ApiError, type ClientLink, type ClientResult } from '@/lib/client/api';
 
 export default function GraveyardPage() {
   const router = useRouter();
@@ -19,9 +19,11 @@ export default function GraveyardPage() {
     content,
     checkResults,
     selected,
+    scannedDocuments,
     setIsChecking,
     addCheckResult,
     toggleSelected,
+    saveScannedDocument,
     resetAll,
   } = useGraveyard();
   
@@ -126,27 +128,46 @@ export default function GraveyardPage() {
     return sorted;
   }, [groupedLinks, sort]);
   
-  const handleExport = async (mode: 'preview' | 'download') => {
+  const handleExport = async (mode: 'preview' | 'download' | 'batch') => {
     if (!extractionResult) return;
     
     setExporting(true);
     setExportError(null);
     
     try {
-      const file = await exportDocument(
-        extractionResult,
-        content,
-        checkResults,
-        selected
-      );
-      
-      if (mode === 'download') {
+      if (mode === 'batch') {
+        // Save current document first
+        saveScannedDocument();
+        
+        // Build array including current document
+        const current = {
+          doc: extractionResult,
+          content,
+          results: checkResults,
+          selected,
+        };
+        const all = scannedDocuments.has(extractionResult.filename)
+          ? Array.from(scannedDocuments.values())
+          : [...Array.from(scannedDocuments.values()), current];
+        
+        const file = await exportBatch(all);
         saveFile(file);
       } else {
-        const previewText = file.text.length > 200_000
-          ? `${file.text.slice(0, 200_000)}\n\n… (preview truncated)`
-          : file.text;
-        setPreview(previewText);
+        const file = await exportDocument(
+          extractionResult,
+          content,
+          checkResults,
+          selected
+        );
+        
+        if (mode === 'download') {
+          saveFile(file);
+        } else {
+          const previewText = file.text.length > 200_000
+            ? `${file.text.slice(0, 200_000)}\n\n… (preview truncated)`
+            : file.text;
+          setPreview(previewText);
+        }
       }
     } catch (e) {
       const message = e instanceof ApiError
@@ -159,6 +180,10 @@ export default function GraveyardPage() {
   };
   
   const handleReset = () => {
+    // Save current document before resetting
+    if (checkResults.length > 0) {
+      saveScannedDocument();
+    }
     resetAll();
     router.push('/');
   };
@@ -167,6 +192,8 @@ export default function GraveyardPage() {
   
   const fixCount = Array.from(selected).length;
   const isDone = !isStreaming && checkResults.length > 0;
+  // Count total documents: scanned + current if checked
+  const batchCount = scannedDocuments.size + (checkResults.length > 0 ? 1 : 0);
   
   return (
     <main className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-[clamp(7rem,24vh,15rem)] pt-8 sm:px-6 sm:pt-12 lg:px-8">
@@ -238,8 +265,8 @@ export default function GraveyardPage() {
             onPreview={() => handleExport('preview')}
             onClosePreview={() => setPreview(undefined)}
             onDownload={() => handleExport('download')}
-            batchCount={1}
-            onDownloadAll={() => handleExport('download')}
+            batchCount={batchCount}
+            onDownloadAll={() => handleExport('batch')}
             onReset={handleReset}
           />
         )}
