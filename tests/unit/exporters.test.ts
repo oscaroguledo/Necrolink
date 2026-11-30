@@ -288,4 +288,11 @@ describe('exporting an export again', () => {
     expect($('a[href="https://z.example.com"]').attr('data-necrolink')).toBeUndefined();
     expect($('sup.necrolink-ref').length).toBe(0);
   });
+
+  test('HTML: a page without a Necrolink footer is never treated as an export', async () => {
+    const page = '<p><a href="https://z.example.com" data-necrolink="zombie"><span class="necrolink-marker">🧟</span> z</a></p>';
+    const $ = cheerio.load(await html(page, (l) => [living(l[0]!.id)]), null, false);
+    expect($('a').first().attr('data-necrolink')).toBe('zombie');
+    expect($('a .necrolink-marker').length).toBe(1);
+  });
 });
