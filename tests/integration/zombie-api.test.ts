@@ -33,11 +33,13 @@ describe('POST /api/zombie', () => {
     vi.clearAllMocks();
   });
 
+  // The route's limiter lives for the whole file, so each request gets its own IP
+  let nextIp = 0;
   const createRequest = (body: unknown): NextRequest => {
     return new NextRequest('http://localhost:3000/api/zombie', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.1.0.${++nextIp}` },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
     });
   };
 
@@ -195,11 +197,7 @@ describe('POST /api/zombie', () => {
   });
 
   test('invalid JSON returns 400', async () => {
-    const request = new NextRequest('http://localhost:3000/api/zombie', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{invalid json}',
-    });
+    const request = createRequest('{invalid json}');
 
     const response = await POST(request);
     const data = await response.json();
