@@ -106,12 +106,9 @@ describe('POST /api/check', () => {
     const { deps } = fakeDeps(5);
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     vi.stubEnv('LOG_IN_TESTS', '1');
+    const links = Array.from({ length: 20 }, (_, i) => ({ id: `l${i}`, url: `https://example.com/alive${i}` }));
     try {
-      const events = await readEvents(
-        await createCheckHandler(deps)(
-          post({ links: Array.from({ length: 20 }, (_, i) => ({ id: `l${i}`, url: `https://example.com/alive${i}` })) })
-        )
-      );
+      const events = await readEvents(await createCheckHandler(deps)(post({ links })));
       const done = events.at(-1)!.data as { p50: number; p95: number; p99: number; ms: number };
       expect(done.p50).toBeGreaterThanOrEqual(0);
       expect(done.p50).toBeLessThanOrEqual(done.p95);
@@ -122,6 +119,11 @@ describe('POST /api/check', () => {
       expect(logged.find((l) => l.event === 'check.finished')).toMatchObject({ total: 20, living: 20 });
       // 20 different URLs, all new to this cache: 20 misses, no hits
       expect(logged.find((l) => l.event === 'cache.stats')).toMatchObject({ healthHits: 0, healthMisses: 20, healthHitRate: 0 });
+
+      // The same 20 URLs again, through the same injected cache: 20 hits
+      await readEvents(await createCheckHandler(deps)(post({ links })));
+      const stats = info.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>).filter((l) => l.event === 'cache.stats');
+      expect(stats.at(-1)).toMatchObject({ healthHits: 20, healthMisses: 20, healthHitRate: 0.5 });
     } finally {
       info.mockRestore();
       vi.unstubAllEnvs();
