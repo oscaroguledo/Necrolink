@@ -133,7 +133,7 @@
   - Verify confidence scores
 
 - [ ] **Task 6.3**: Test AI prompt quality
-  - _Open: needs a live Kiro API key and a labelled set of cases._
+  - _Partial: the prompt and reply parsing are tested with mocked replies (tests/unit/zombie-ai.test.ts). No live run on a labelled set yet; it needs a Kiro API key._
   - Does it catch obvious zombies?
   - Does it avoid false positives?
   - Are explanations clear?
@@ -147,7 +147,7 @@
   - Link to both versions
 
 - [ ] **Task 7.2**: Allow user override
-  - _Open: unticking a zombie in the graveyard keeps it unchanged in the export, but there are no "mark as living/zombie" buttons._
+  - _Partial: unticking a zombie in the graveyard keeps it unchanged in the export, but there are no "mark as living/zombie" buttons and the cached result is not updated._
   - "Mark as living" button
   - "Mark as zombie" button
   - Update cached result
