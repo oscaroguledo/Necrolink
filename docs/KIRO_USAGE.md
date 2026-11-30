@@ -220,6 +220,14 @@ Some components were built in other editors:
 - Tailwind CSS theme customization
 - Some bug fixes and UI polish
 
+**Claude Code (Anthropic's coding agent) was also used, in the last days (Nov 29–30, 2026):**
+
+- Review and test work: checking spec tasks against the code, adding missing tests (cache hit counts, the HTML style block, idempotent re-export, zip name collisions, per-IP limits), and fixing a broken component test
+- Two fixes in `/api/zombie`: cited URLs removed from its logs, and the per-IP limiter's memory bound and tests
+- Removing the AI stage (Kiro API) from zombie detection, so the app runs with no API key
+- Documentation: QUICKSTART, ROADMAP, KIRO_DEMO_CHECKLIST, `.env.example` and the steering files brought in line with the code; Vercel deployment
+- Committing work in progress from earlier sessions, in small reviewed commits
+
 ### What Worked Well
 
 **Specs as guardrails**: Having requirements and design docs visible to agents prevented scope creep and kept features focused.
@@ -247,8 +255,8 @@ Some components were built in other editors:
 - **4 agent hooks** (2 file-based, 1 task-based, 1 agent-based)
 - **Multiple task plans and code reviews** in `.agents/tasks/`
 - **1 custom MCP server** with 3 tools
-- **94 commits** since Oct 30, 2026 (Kiroween submission period)
-- **576 tests** pass, all built with spec and steering guidance
+- **123 commits** since Oct 30, 2026 (Kiroween submission period)
+- **576 tests** pass
 
 ## 🎓 Takeaway for Judges
 
