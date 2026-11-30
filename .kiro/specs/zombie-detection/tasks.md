@@ -73,12 +73,11 @@
   - Handle API errors
   - Retry on rate limit (with backoff)
 
-- [ ] **Task 3.4**: Cost optimization
-  - _Partial: token usage is logged per call (`zombie.ai`) and AI calls are capped (50 per /api/check request, 1 per /api/zombie request). No monthly estimate or budget alert yet._
-  - Track API calls per session
-  - Log token usage
-  - Estimate monthly cost
-  - Set budget alerts
+- [ ] **Task 3.4**: Cost optimization — _Partial: token usage is logged per call (`zombie.ai`) and AI calls are capped (50 per /api/check request, 1 per /api/zombie request). No monthly estimate or budget alert yet._
+  - [x] Track API calls per session
+  - [x] Log token usage
+  - [ ] Estimate monthly cost
+  - [ ] Set budget alerts
 
 ### Phase 4: End-to-End Zombie Detection
 - [x] **Task 4.1**: Implement `detectZombie()`
@@ -89,11 +88,10 @@
   - Run AI analysis if needed
   - Return zombie report
 
-- [ ] **Task 4.2**: Add caching
-  - _Partial: reports are cached 24h, keyed by URL, final URL and snapshot (not a content hash). No user invalidation yet._
-  - Cache zombie results for 24h
-  - Key by URL + content hash
-  - Invalidate on user request
+- [ ] **Task 4.2**: Add caching — _Partial: reports are cached 24h, keyed by URL, final URL and snapshot (not a content hash). No user invalidation yet._
+  - [x] Cache zombie results for 24h
+  - [ ] Key by URL + content hash
+  - [ ] Invalidate on user request
 
 - [x] **Task 4.3**: Error handling
   - Handle Wayback fetch failures
@@ -112,11 +110,10 @@
   - Update link status based on result
   - Stream zombie results back
 
-- [ ] **Task 5.3**: Rate limiting
-  - _Partial: /api/zombie allows 20 requests a minute per IP and returns 429 with Retry-After. /api/check caps AI calls per request, not per IP; no queue._
-  - Limit AI calls per IP
-  - Queue requests if needed
-  - Return 429 if over limit
+- [ ] **Task 5.3**: Rate limiting — _Partial: /api/zombie allows 20 requests a minute per IP and returns 429 with Retry-After. /api/check caps AI calls per request, not per IP; no queue._
+  - [ ] Limit AI calls per IP
+  - [ ] Queue requests if needed
+  - [x] Return 429 if over limit
 
 ### Phase 6: Testing
 - [x] **Task 6.1**: Create test fixtures
@@ -132,12 +129,11 @@
   - Test with archived vs. current
   - Verify confidence scores
 
-- [ ] **Task 6.3**: Test AI prompt quality
-  - _Partial: the prompt and reply parsing are tested with mocked replies (tests/unit/zombie-ai.test.ts). No live run on a labelled set yet; it needs a Kiro API key._
-  - Does it catch obvious zombies?
-  - Does it avoid false positives?
-  - Are explanations clear?
-  - Iterate on prompt if needed
+- [ ] **Task 6.3**: Test AI prompt quality — _Partial: the prompt and reply parsing are tested with mocked replies (tests/unit/zombie-ai.test.ts). No live run on a labelled set yet; it needs a Kiro API key._
+  - [ ] Does it catch obvious zombies?
+  - [ ] Does it avoid false positives?
+  - [ ] Are explanations clear?
+  - [ ] Iterate on prompt if needed
 
 ### Phase 7: UI Integration
 - [x] **Task 7.1**: Display zombie report
@@ -146,11 +142,10 @@
   - Highlight changed sections
   - Link to both versions
 
-- [ ] **Task 7.2**: Allow user override
-  - _Partial: unticking a zombie in the graveyard keeps it unchanged in the export, but there are no "mark as living/zombie" buttons and the cached result is not updated._
-  - "Mark as living" button
-  - "Mark as zombie" button
-  - Update cached result
+- [ ] **Task 7.2**: Allow user override — _Partial: unticking a zombie in the graveyard keeps it unchanged in the export, but there are no "mark as living/zombie" buttons and the cached result is not updated._
+  - [ ] "Mark as living" button
+  - [ ] "Mark as zombie" button
+  - [ ] Update cached result
 
 ---
 
