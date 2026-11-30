@@ -20,11 +20,13 @@ vi.mock('@/lib/zombie/detector', async () => {
 vi.mock('@/lib/logger', () => ({
   log: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
   },
 }));
 
 import { detectZombie } from '@/lib/zombie/detector';
+import { log } from '@/lib/logger';
 
 describe('POST /api/zombie', () => {
   beforeEach(() => {
@@ -288,5 +290,44 @@ describe('POST /api/zombie', () => {
     expect(data.success).toBe(true);
     expect(data.data.isZombie).toBe(false);
     expect(data.data.changes.contentDrift).toBe('none');
+  });
+
+  const living = {
+    isZombie: false,
+    confidence: 0.9,
+    method: 'heuristic' as const,
+    reason: 'Same page',
+    changes: { titleChanged: false, contentDrift: 'none' as const, possibleTakeover: false },
+  };
+  const fromIp = (ip: string, url = 'https://example.com/paper') =>
+    new NextRequest('http://localhost:3000/api/zombie', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `${ip}, 10.0.0.1` },
+      body: JSON.stringify({ linkId: 'link_1', url, finalUrl: url, suspicionReason: 'Redirected' }),
+    });
+
+  test('each IP gets 20 checks a minute, then 429 with Retry-After', async () => {
+    vi.mocked(detectZombie).mockResolvedValue(living);
+    for (let i = 0; i < 20; i++) expect((await POST(fromIp('203.0.113.9'))).status).toBe(200);
+
+    const limited = await POST(fromIp('203.0.113.9'));
+    expect(limited.status).toBe(429);
+    expect((await limited.json()).error.code).toBe('RATE_LIMITED');
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(detectZombie).toHaveBeenCalledTimes(20);
+
+    // Another client is not affected
+    expect((await POST(fromIp('198.51.100.7'))).status).toBe(200);
+  });
+
+  test('never logs the cited URL', async () => {
+    vi.mocked(detectZombie).mockResolvedValue(living);
+    await POST(fromIp('192.0.2.44', 'https://secret-citation.example.org/private'));
+    vi.mocked(detectZombie).mockRejectedValue(new TypeError('fetch failed: https://secret-citation.example.org/private'));
+    expect((await POST(fromIp('192.0.2.44', 'https://secret-citation.example.org/private'))).status).toBe(500);
+
+    const calls = [log.info, log.warn, log.error].flatMap((fn) => vi.mocked(fn).mock.calls);
+    expect(calls.map(([event]) => event)).toEqual(expect.arrayContaining(['zombie.finished', 'zombie.failed']));
+    expect(JSON.stringify(calls)).not.toContain('secret-citation');
   });
 });

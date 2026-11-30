@@ -4,14 +4,18 @@
  * - Debugging individual suspicious links
  * - Re-checking a link without re-uploading the document
  * - Future UI feature: "Re-check this zombie link"
+ *
+ * Each request may spend one AI call, so each IP gets 20 requests a minute.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { detectZombie, type ZombieInput, type AiBudget } from '@/lib/zombie/detector';
 import type { ArchivedSnapshot } from '@/types/link';
 import { log } from '@/lib/logger';
+import { clientIp, createIpLimiter } from '@/lib/ip-limit';
 
 const MAX_BODY_BYTES = 1024 * 100; // 100 KB
+const limiter = createIpLimiter(20, 60_000);
 
 interface ZombieRequestBody {
   linkId: string;
@@ -67,6 +71,14 @@ function validateRequest(body: unknown): ZombieRequestBody {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const ip = clientIp(request);
+  if (!limiter.allow(ip)) {
+    log.warn('zombie.rate_limited', {});
+    const response = jsonError(429, 'RATE_LIMITED', 'Too many zombie checks. Try again in a minute.');
+    response.headers.set('Retry-After', String(limiter.retryAfter(ip)));
+    return response;
+  }
+
   const contentLength = request.headers.get('content-length');
   if (contentLength && Number(contentLength) > MAX_BODY_BYTES) {
     return jsonError(413, 'BODY_TOO_LARGE', 'Request body is larger than 100 KB');
@@ -82,7 +94,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const startedAt = performance.now();
-  log.info('zombie.started', { linkId: body.linkId, url: body.url });
+  log.info('zombie.started', { linkId: body.linkId });
 
   try {
     const input: ZombieInput = {
@@ -99,7 +111,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const elapsed = Math.round(performance.now() - startedAt);
     log.info('zombie.finished', {
       linkId: body.linkId,
-      url: body.url,
       isZombie: report.isZombie,
       method: report.method,
       ms: elapsed,
@@ -113,8 +124,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const elapsed = Math.round(performance.now() - startedAt);
     log.error('zombie.failed', {
       linkId: body.linkId,
-      url: body.url,
-      error: error instanceof Error ? error.message : String(error),
+      // Error name only: messages can contain the cited URL
+      error: error instanceof Error ? error.name : 'unknown',
       ms: elapsed,
     });
 
