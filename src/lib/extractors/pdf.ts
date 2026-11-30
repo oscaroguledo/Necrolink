@@ -11,6 +11,7 @@
 
 import { normalizeUrl } from './url-normalizer';
 import { extractCitationDate } from './date-parser';
+import { log } from '@/lib/logger';
 
 import type { ExtractedLink as BaseExtractedLink } from '@/types/link';
 
@@ -109,6 +110,10 @@ export async function extractLinksFromPDF(
   }
 
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  // Run the worker in this process. Serverless bundles (Vercel) leave out the
+  // worker file pdf.js would otherwise load by path, and every PDF then fails.
+  const worker = globalThis as { pdfjsWorker?: unknown };
+  worker.pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
 
   let doc;
   const loadingTask = pdfjs.getDocument({
@@ -137,6 +142,7 @@ export async function extractLinksFromPDF(
         'This PDF is password-protected. Remove the password and upload it again.'
       );
     }
+    log.warn('pdf.parse_failed', { error: name ?? 'unknown' });
     throw new PdfExtractionError('PARSE_ERROR', 'This file could not be read as a PDF.');
   }
 
