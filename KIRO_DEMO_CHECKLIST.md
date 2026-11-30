@@ -152,7 +152,7 @@ Necrolink resurrects dead links from the Internet Archive, flags zombies (links 
 - Explain why manual tests would have missed them
 
 ### Section 4: Hosting
-The rules ask for a URL to the working app, not a particular host, and there is no AWS requirement. It runs on Vercel (Amplify documents Next.js only up to 15; see [QUICKSTART.md](QUICKSTART.md#deployment)). Add the live URL once deployed:
+The rules ask for a URL to the working app, not a particular host, and there is no AWS requirement. It runs on Vercel (Amplify documents Next.js only up to 15; see [QUICKSTART.md](QUICKSTART.md#deployment)). Live at **https://necrolink-l9mt-eight.vercel.app**:
 - Results stream to the page as each link is checked
 - It stays up until Jan 29, 2027, 1:00 PM Pacific, and uses no paid API or keys (zombie detection compares page text locally)
 - Logs are one JSON line per event, without filenames or cited URLs
@@ -236,7 +236,7 @@ The rules list these questions; answer the ones that apply:
 ---
 
 **Next Steps** (deadline: December 4, 2026, 2:00 PM Pacific):
-1. Deploy (Vercel is enough) and add the live URL to the README
+1. ~~Deploy and add the live URL to the README~~ Done: https://necrolink-l9mt-eight.vercel.app
 2. Take the MCP server screenshot in Kiro
 3. Record the video from [docs/DEMO.md](docs/DEMO.md) and upload it to YouTube as public
 4. Write the write-up, blog post and social post from the drafts above

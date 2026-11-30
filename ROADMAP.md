@@ -76,8 +76,8 @@
 - [x] Property test: exporting an export again changes nothing
 
 ### Day 19-20: Deployment
-- [ ] Deploy a working app URL on Vercel (see [QUICKSTART.md](QUICKSTART.md#deployment); no AWS requirement, and Amplify documents Next.js only up to 15)
-- [ ] Test deployed version
+- [x] Deploy a working app URL on Vercel: https://necrolink-l9mt-eight.vercel.app (see [QUICKSTART.md](QUICKSTART.md#deployment); no AWS requirement, and Amplify documents Next.js only up to 15)
+- [x] Test deployed version (home page, streaming /api/check, a GeoCities link flagged as a zombie)
 - [ ] Check the live app weekly until Jan 29, 2027 (logs are in Vercel's Logs tab, one JSON line per event)
 
 ### Day 21: Start Dev Log
@@ -126,7 +126,7 @@
 - [ ] Kiro CLI or Web usage documented
 
 ### Working App
-- [ ] Public URL to the working app (no AWS requirement in the rules)
+- [x] Public URL to the working app: https://necrolink-l9mt-eight.vercel.app
 - [ ] Keep it free and running until judging ends (Jan 29, 2027, 1:00 PM Pacific), with no paid API (none is used)
 
 ### Innovation Points ✅

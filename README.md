@@ -2,6 +2,8 @@
 
 **Resurrect dead and zombie links from the digital graveyard**
 
+**Try it live: [necrolink-l9mt-eight.vercel.app](https://necrolink-l9mt-eight.vercel.app)**, then click **Try the demo document**.
+
 Necrolink finds broken links in your documents and brings them back to life using the Internet Archive's Wayback Machine. Unlike traditional link checkers that only catch 404s, Necrolink also detects **zombie links** — URLs that still load but no longer show the content you originally cited.
 
 ![The Necrolink graveyard: a moonlit results page with a resurrected ghost link and zombie links](docs/screenshots/graveyard.png)
