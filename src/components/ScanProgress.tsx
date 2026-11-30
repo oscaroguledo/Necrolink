@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { STATUS, STATUS_ORDER, StatusEmoji, type ResultStatus } from './status';
+import { ProgressBar } from './shared/ProgressBar';
 
 interface Props {
   filename: string;
@@ -22,7 +23,6 @@ const INCANTATIONS = [
 
 export function ScanProgress({ filename, total, counts, checking, onCancel }: Props) {
   const done = STATUS_ORDER.reduce((sum, s) => sum + counts[s], 0);
-  const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const [line, setLine] = useState(0);
 
   useEffect(() => {
@@ -43,39 +43,15 @@ export function ScanProgress({ filename, total, counts, checking, onCancel }: Pr
         </p>
       </div>
 
-      <div className="relative mt-5 pt-3">
-        {/* A ghost rides the leading edge of the bar */}
-        <span
-          aria-hidden="true"
-          className="absolute -top-3 text-xl transition-[left] duration-500 sm:text-2xl"
-          style={{ left: `clamp(0px, calc(${percent}% - 0.9rem), calc(100% - 1.6rem))` }}
-        >
-          <span className={`inline-block ${checking ? 'ghost-bob' : ''}`}>{checking ? '👻' : '🪦'}</span>
-        </span>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={done}
-          aria-label="Links checked"
-          className="h-3 overflow-hidden rounded-full bg-night-900 ring-1 ring-night-600"
-        >
-          <div
-            className={`ectoplasm h-full rounded-full transition-[width] duration-500 ${checking ? 'ectoplasm-flow' : ''}`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+      <div className="mt-5">
+        <ProgressBar checked={done} total={total} checking={checking} />
       </div>
-      <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm text-mist-muted">
-        <span aria-live="polite">
-          {done} of {total} links checked
-        </span>
-        {checking && (
-          <span aria-hidden="true" className="font-display italic text-mist-faint">
-            {INCANTATIONS[line]}
-          </span>
-        )}
-      </p>
+      
+      {checking && (
+        <p aria-hidden="true" className="mt-2 text-center font-display italic text-mist-faint text-sm">
+          {INCANTATIONS[line]}
+        </p>
+      )}
 
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Results so far">
         {STATUS_ORDER.filter((s) => s !== 'error' || counts.error > 0).map((s) => (
