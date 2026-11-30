@@ -80,7 +80,7 @@
 - [ ] Deploy a working app URL on Vercel (see [QUICKSTART.md](QUICKSTART.md#deployment); no AWS requirement, and Amplify documents Next.js only up to 15)
 - [ ] Optional: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` in Vercel's environment variables
 - [ ] Test deployed version
-- [ ] Set up monitoring/logging (journald; optional CloudWatch agent. The app logs one JSON line per event)
+- [ ] Check the live app weekly until Jan 29, 2027 (logs are in Vercel's Logs tab, one JSON line per event)
 
 ### Day 21: Start Dev Log
 - [ ] Begin blog post draft
