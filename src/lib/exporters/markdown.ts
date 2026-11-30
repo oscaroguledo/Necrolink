@@ -6,6 +6,9 @@
  * the whole document (list markers, emphasis, escaping). Everything that is
  * not a changed link stays byte-for-byte identical. Links inside code are not
  * link nodes, so they are never touched.
+ *
+ * Exporting a Necrolink export again is idempotent: the old footer and notes
+ * are dropped and old markers are replaced, never stacked.
  */
 
 import { unified } from 'unified';
@@ -13,7 +16,7 @@ import remarkParse from 'remark-parse';
 import { visit } from 'unist-util-visit';
 import type { Root, Link, LinkReference, Definition, Html, Node as MdNode } from 'mdast';
 import type { ExtractedLink } from '@/types/link';
-import { ruleCursor, summaryLine, NECROLINK_URL, type ReplacementRule, type ExportStats } from './replacement-map';
+import { ruleCursor, summaryLine, isArchiveUrl, NECROLINK_URL, type ReplacementRule, type ExportStats } from './replacement-map';
 
 interface Edit {
   start: number;
@@ -29,6 +32,21 @@ export const footnoteLabel = (n: number) => `[^necrolink-${n}]`;
 /** Escape text so it renders literally in Markdown (no links, HTML or emphasis). */
 export function escapeMarkdown(text: string): string {
   return text.replace(/[\\`*_[\]<>#|]/g, (c) => (c === '<' ? '&lt;' : c === '>' ? '&gt;' : `\\${c}`));
+}
+
+const OLD_MARKER_AFTER = /^(?:👻→⏮️ |🧟 |🪦 )/;
+const OLD_MARKER_BEFORE = /(?:👻→⏮️ |🧟 |🪦 )$/;
+const OLD_REF = /^\[\^necrolink-\d+\]/;
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The appendix a previous export added: separator, optional notes, footer line
+const OLD_APPENDIX = new RegExp(
+  `\\n\\n---\\n\\n(?:## 🪦 Necrolink Notes\\n\\n[\\s\\S]*?\\n\\n)?\\*Fixed by \\[Necrolink\\]\\(${escapeRegExp(NECROLINK_URL)}\\) on \\d{4}-\\d{2}-\\d{2}: [^\\n]*\\.\\*\\s*$`
+);
+
+/** Split off the appendix of an earlier Necrolink export, if there is one. */
+export function stripOldAppendix(content: string): { body: string; previous: boolean } {
+  const match = OLD_APPENDIX.exec(content);
+  return match ? { body: content.slice(0, match.index), previous: true } : { body: content, previous: false };
 }
 
 const offsetOf = (node: MdNode | undefined, edge: 'start' | 'end') => node?.position?.[edge]?.offset;
@@ -55,6 +73,8 @@ export function exportMarkdown(
   stats: ExportStats,
   now: Date = new Date()
 ): string {
+  const { body, previous } = stripOldAppendix(content);
+  content = body;
   const tree = unified().use(remarkParse).parse(content) as Root;
   const definitions = new Map<string, string>();
   visit(tree, 'definition', (node: Definition) => {
@@ -64,6 +84,7 @@ export function exportMarkdown(
   const cursor = ruleCursor(links, rules);
   const edits: Edit[] = [];
   const notes: string[] = [];
+  let keptGhosts = 0;
 
   // Same traversal and filters as the Markdown extractor, so occurrences line up
   visit(tree, (node) => {
@@ -76,27 +97,51 @@ export function exportMarkdown(
     const rule = cursor.next(url);
     const start = offsetOf(node, 'start');
     const end = offsetOf(node, 'end');
-    if (!rule || start === undefined || end === undefined) return;
+    if (start === undefined || end === undefined) return;
 
     const source = content.slice(start, end);
     const isAngleAutolink = source.startsWith('<');
     const range = node.type === 'html' || isAngleAutolink ? undefined : textRange(content, node as Link | LinkReference);
+
+    // Marker and footnote reference left by an earlier export (only then)
+    const oldMarker = !previous
+      ? ''
+      : range
+        ? (OLD_MARKER_AFTER.exec(content.slice(range.start))?.[0] ?? '')
+        : (OLD_MARKER_BEFORE.exec(content.slice(Math.max(0, start - 8), start))?.[0] ?? '');
+    const oldRefLength = previous ? (OLD_REF.exec(content.slice(end))?.[0].length ?? 0) : 0;
+    const markerStart = range ? range.start : start - oldMarker.length;
+    const markerEnd = range ? range.start + oldMarker.length : start;
+
+    if (!rule) {
+      if (!oldMarker && !oldRefLength) return;
+      // A link resurrected last time stays resurrected; other old marks go
+      if (oldMarker === MARKERS.ghost && isArchiveUrl(url)) {
+        keptGhosts++;
+        return;
+      }
+      edits.push({ start: markerStart, end: markerEnd, text: '' });
+      edits.push({ start: end, end: end + oldRefLength, text: '' });
+      return;
+    }
+
     const marker = MARKERS[rule.type];
 
     if (rule.type === 'ghost') {
       const newUrl = rule.newUrl!;
+      if (oldRefLength) edits.push({ start: end, end: end + oldRefLength, text: '' });
       if (!range) {
         // <https://dead.example> → 👻→⏮️ <https://web.archive.org/...>
-        edits.push({ start, end, text: `${marker}<${newUrl}>` });
+        edits.push({ start: markerStart, end, text: `${marker}<${newUrl}>` });
         return;
       }
-      const label = content.slice(range.start, range.end);
+      const label = content.slice(range.start + oldMarker.length, range.end);
       // Inline link: swap just the URL if it appears verbatim after "](";
       // otherwise (reference link, escaped URL) rewrite as an inline link
       const destStart = content.indexOf('](', range.end);
       const urlAt = node.type === 'link' && destStart !== -1 && destStart < end ? content.indexOf(url, destStart) : -1;
       if (urlAt !== -1 && urlAt + url.length <= end) {
-        edits.push({ start: range.start, end: range.start, text: marker });
+        edits.push({ start: markerStart, end: markerEnd, text: marker });
         edits.push({ start: urlAt, end: urlAt + url.length, text: newUrl });
       } else {
         edits.push({ start, end, text: `[${marker}${label}](${newUrl})` });
@@ -106,8 +151,8 @@ export function exportMarkdown(
 
     // Zombie or lost soul: keep the URL, mark it, add a footnote reference
     const n = rule.footnote!;
-    edits.push({ start: range ? range.start : start, end: range ? range.start : start, text: marker });
-    edits.push({ start: end, end, text: footnoteLabel(n) });
+    edits.push({ start: markerStart, end: markerEnd, text: marker });
+    edits.push({ start: end, end: end + oldRefLength, text: footnoteLabel(n) });
     const prefix = rule.type === 'zombie' ? '🧟 This link may have changed:' : '🪦 Lost soul:';
     notes.push(`${footnoteLabel(n)}: ${prefix} ${escapeMarkdown(rule.note ?? '')}`);
   });
@@ -121,6 +166,7 @@ export function exportMarkdown(
   const date = now.toISOString().slice(0, 10);
   let appendix = '\n\n---\n\n';
   if (notes.length > 0) appendix += `## 🪦 Necrolink Notes\n\n${notes.join('\n\n')}\n\n`;
-  appendix += `*Fixed by [Necrolink](${NECROLINK_URL}) on ${date}: ${summaryLine(stats)}.*\n`;
+  const shown = { ...stats, ghosts: stats.ghosts + keptGhosts };
+  appendix += `*Fixed by [Necrolink](${NECROLINK_URL}) on ${date}: ${summaryLine(shown)}.*\n`;
   return output.replace(/\s*$/, '') + appendix;
 }

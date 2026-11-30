@@ -239,6 +239,10 @@ and the results from `/api/check`.
 `<name>.necrolink.md`, `<name>.necrolink.html` or `<name>.necrolink-report.md`.
 `X-Necrolink-Stats` holds `{"ghosts":1,"zombies":0,"lost":0,"unchanged":0}`.
 
+Exporting a Necrolink export again is idempotent: the old footer, notes, styles
+and markers are replaced, never stacked. HTML exports include a `<style id="necrolink-style">`
+block for the marks and notes (light and dark).
+
 **What changes**
 
 | Status | In the document |

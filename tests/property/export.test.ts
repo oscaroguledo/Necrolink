@@ -7,6 +7,7 @@
  * - outside of changed links, the Markdown document is byte-for-byte identical
  * - lost-soul and zombie URLs are never changed; ghost URLs always are
  * - footnotes are numbered 1..n in reading order, with no gaps or repeats
+ * - exporting the export again (resurrected links now living) changes nothing
  */
 
 import { describe, test, expect } from 'vitest';
@@ -55,6 +56,13 @@ const verdictsFor = (links: ExtractedLink[], statuses: Status[]) =>
 
 const statusesArb = fc.array(fc.constantFrom(...STATUSES), { minLength: 1, maxLength: 8 });
 
+/** What a second check of the exported document says: resurrected links are living archive copies. */
+const recheck = (first: ReturnType<typeof verdictsFor>, links: ExtractedLink[]) =>
+  links.map((link, i) => {
+    const was = first[i];
+    return was && was.status !== 'ghost' ? { ...was, linkId: link.id } : { linkId: link.id, status: 'living' as const, reason: 'ok' };
+  });
+
 describe('Markdown export properties', () => {
   test('outside changed links, the document is byte-for-byte identical', async () => {
     await fc.assert(
@@ -100,6 +108,24 @@ describe('Markdown export properties', () => {
   });
 });
 
+describe('Markdown export idempotence', () => {
+  test('exporting the export again gives the same document', async () => {
+    await fc.assert(
+      fc.asyncProperty(mdDoc, statusesArb, async (doc, statuses) => {
+        const links = await extractLinksFromMarkdown(doc);
+        const verdicts = verdictsFor(links, statuses);
+        const first = buildReplacementMap(links, verdicts);
+        const once = exportMarkdown(doc, links, first.rules, first.stats, NOW);
+
+        const again = await extractLinksFromMarkdown(once);
+        const second = buildReplacementMap(again, recheck(verdicts, again));
+        expect(exportMarkdown(once, again, second.rules, second.stats, NOW)).toBe(once);
+      }),
+      { numRuns: 500 }
+    );
+  });
+});
+
 describe('HTML export properties', () => {
   const htmlLink = fc.tuple(words, url).map(([t, u]) => `<a href="${u}">${t}</a>`);
   const htmlDoc = fc
@@ -124,6 +150,22 @@ describe('HTML export properties', () => {
           expect($(a).attr('data-necrolink')).toBe(['ghost', 'zombie', 'lost'].includes(status) ? status : undefined);
         });
         expect($('a a').length).toBe(0);
+      }),
+      { numRuns: 300 }
+    );
+  });
+
+  test('exporting the export again gives the same page', async () => {
+    await fc.assert(
+      fc.asyncProperty(htmlDoc, statusesArb, async (doc, statuses) => {
+        const links = await extractLinksFromHTML(doc);
+        const verdicts = verdictsFor(links, statuses);
+        const first = buildReplacementMap(links, verdicts);
+        const once = exportHtml(doc, links, first.rules, first.stats, NOW);
+
+        const again = await extractLinksFromHTML(once);
+        const second = buildReplacementMap(again, recheck(verdicts, again));
+        expect(exportHtml(once, again, second.rules, second.stats, NOW)).toBe(once);
       }),
       { numRuns: 300 }
     );

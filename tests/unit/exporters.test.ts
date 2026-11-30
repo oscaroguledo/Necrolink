@@ -8,8 +8,8 @@ import * as cheerio from 'cheerio';
 import { extractLinksFromMarkdown } from '@/lib/extractors/markdown';
 import { extractLinksFromHTML } from '@/lib/extractors/html';
 import { buildReplacementMap, isArchiveUrl } from '@/lib/exporters/replacement-map';
-import { exportMarkdown, escapeMarkdown } from '@/lib/exporters/markdown';
-import { exportHtml } from '@/lib/exporters/html';
+import { exportMarkdown, escapeMarkdown, stripOldAppendix } from '@/lib/exporters/markdown';
+import { exportHtml, EXPORT_CSS } from '@/lib/exporters/html';
 import { exportReport } from '@/lib/exporters/report';
 import type { CheckResult, ExtractedLink } from '@/types/link';
 
@@ -205,5 +205,82 @@ describe('exportReport', () => {
 
   test('rows have page, escaped text and archive link', () => {
     expect(report).toContain(`| p. 2 | Paper \\| one | <https://dead.example.com/a> | [2019-05-01](${ARCHIVE('https://dead.example.com/a')}) |`);
+  });
+});
+
+describe('exported HTML styling', () => {
+  test('full documents get the styles in <head>, fragments at the end, once', async () => {
+    const full = await html('<!doctype html><html><head><title>t</title></head><body><a href="https://z.example.com">z</a></body></html>', (l) => [zombie(l[0]!.id)]);
+    const $ = cheerio.load(full);
+    expect($('head style#necrolink-style').text()).toBe(EXPORT_CSS);
+    expect($('style').length).toBe(1);
+
+    const fragment = await html('<p><a href="https://z.example.com">z</a></p>', (l) => [zombie(l[0]!.id)]);
+    expect(cheerio.load(fragment, null, false)('style#necrolink-style').length).toBe(1);
+  });
+
+  test('styles every mark, the notes and narrow and dark screens', () => {
+    for (const selector of ['a[data-necrolink="ghost"]', 'a[data-necrolink="zombie"]', 'a[data-necrolink="lost"]', '#necrolink-notes', '#necrolink-footer', '@media (max-width', '@media (prefers-color-scheme: dark)']) {
+      expect(EXPORT_CSS).toContain(selector);
+    }
+  });
+});
+
+describe('exporting an export again', () => {
+  // The second check sees resurrected links as living archive copies
+  const recheck = (first: Verdict[]) => (links: ExtractedLink[]) =>
+    links.map((link, i): Verdict => {
+      const was = first[i];
+      return was && was.status !== 'ghost' ? { ...was, linkId: link.id } : living(link.id);
+    });
+
+  test('Markdown: same output, one footer, no doubled markers', async () => {
+    const doc = 'A [dead](https://dead.example.com/a), a [z](https://z.example.com)[^1], <https://gone.example.com> and [ok](https://ok.example.com).\n\n[^1]: Author note.\n';
+    const first: Verdict[] = [];
+    const once = await md(doc, (l) => {
+      first.push(ghost(l[0]!.id, 'https://dead.example.com/a'), zombie(l[1]!.id), lost(l[2]!.id), living(l[3]!.id));
+      return first;
+    });
+    const twice = await md(once, recheck(first));
+
+    expect(twice).toBe(once);
+    expect(twice.match(/Fixed by/g)).toHaveLength(1);
+    expect(twice).toContain('1 ghost resurrected, 1 zombie flagged, 1 lost soul');
+  });
+
+  test('Markdown: a mark the new check no longer supports is removed', async () => {
+    const once = await md('See [z](https://z.example.com).\n', (l) => [zombie(l[0]!.id)]);
+    const twice = await md(once, (l) => [living(l[0]!.id)]);
+    expect(twice).toContain('See [z](https://z.example.com).');
+    expect(twice).not.toContain('🧟');
+    expect(twice).not.toContain('[^necrolink-');
+  });
+
+  test('Markdown: a document without a Necrolink footer is never treated as an export', () => {
+    expect(stripOldAppendix('🧟 [x](https://x.example.com)[^necrolink-1]\n').previous).toBe(false);
+  });
+
+  test('HTML: same output, one footer, one style block', async () => {
+    const doc = '<p><a href="https://dead.example.com/a">dead</a> <a href="https://z.example.com">z</a> <a href="https://gone.example.com">gone</a></p>';
+    const first: Verdict[] = [];
+    const once = await html(doc, (l) => {
+      first.push(ghost(l[0]!.id, 'https://dead.example.com/a'), zombie(l[1]!.id), lost(l[2]!.id));
+      return first;
+    });
+    const twice = await html(once, recheck(first));
+
+    expect(twice).toBe(once);
+    const $ = cheerio.load(twice, null, false);
+    expect($('#necrolink-footer').length).toBe(1);
+    expect($('#necrolink-style').length).toBe(1);
+    expect($('.necrolink-marker').length).toBe(3);
+  });
+
+  test('HTML: a mark the new check no longer supports is removed', async () => {
+    const once = await html('<p><a href="https://z.example.com">z</a></p>', (l) => [zombie(l[0]!.id)]);
+    const $ = cheerio.load(await html(once, (l) => [living(l[0]!.id)]), null, false);
+    expect($('a[href="https://z.example.com"]').text()).toBe('z');
+    expect($('a[href="https://z.example.com"]').attr('data-necrolink')).toBeUndefined();
+    expect($('sup.necrolink-ref').length).toBe(0);
   });
 });
