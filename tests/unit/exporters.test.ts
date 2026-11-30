@@ -217,6 +217,11 @@ describe('exported HTML styling', () => {
 
     const fragment = await html('<p><a href="https://z.example.com">z</a></p>', (l) => [zombie(l[0]!.id)]);
     expect(cheerio.load(fragment, null, false)('style#necrolink-style').length).toBe(1);
+    expect(fragment.trimEnd()).toMatch(/<style id="necrolink-style">[^<]*<\/style>$/);
+  });
+
+  test('long URLs in the notes wrap', () => {
+    expect(EXPORT_CSS).toMatch(/#necrolink-notes li \{[^}]*overflow-wrap: anywhere/);
   });
 
   test('styles every mark, the notes and narrow and dark screens', () => {

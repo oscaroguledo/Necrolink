@@ -42,7 +42,7 @@
   - Add zombie footnotes
 
 - [x] **Task 2.2**: Add CSS styling
-  - _`EXPORT_CSS` in html.ts: colours per mark, notes box, narrow screens and dark mode._
+  - _`EXPORT_CSS` in html.ts: colours per mark, notes box, narrow screens and dark mode; long URLs in the notes wrap. One `<style id="necrolink-style">`, in `<head>` for full documents and at the end of fragments._
   - Style resurrected links (different color)
   - Style zombie warnings
   - Style footnotes section
