@@ -33,9 +33,19 @@ You get back a fixed document with dead links replaced by archive URLs and zombi
 
 ## 🎯 Current Status
 
-Built for the Kiroween 2026 hackathon. Extraction, checking, zombie detection, export and the graveyard interface all work end to end: 560 tests, including property-based tests with fast-check (see [BUGS_FOUND.md](BUGS_FOUND.md) for what they caught).
+Built for the Kiroween 2026 hackathon. Extraction, checking, zombie detection, export and the graveyard interface all work end to end: 576 tests, including property-based tests with fast-check (see [BUGS_FOUND.md](BUGS_FOUND.md) for what they caught).
 
-Kiro workflow: spec-driven development (`.kiro/specs/`), steering docs (`.kiro/steering/`), agent hooks (`.kiro/hooks/`), Kiro's task plans and reviews (`.agents/tasks/`), and a Wayback Machine MCP server ([`mcp-wayback/`](mcp-wayback/README.md)) that gives Kiro the same archive tools as the app.
+### 🤖 Kiro Development Workflow
+
+This project demonstrates **spec-driven development with AI agents**:
+
+- **📋 4 complete specs** in Kiro folder format (`.kiro/specs/`) — Each feature has requirements, design, and tasks
+- **🧭 4 steering documents** (`.kiro/steering/`) — Product vision, technical conventions, API guidelines, and code safety rules
+- **🪝 4 agent hooks** (`.kiro/hooks/`) — Test-on-save, lint-on-save, verify-after-task, and README sync
+- **📝 Task plans and reviews** (`.agents/tasks/`) — Kiro's implementation plans and code reviews
+- **🔌 Custom MCP server** (`mcp-wayback/`) — Gives Kiro the same Wayback Machine tools as the app
+
+**→ See [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md) for the complete account of how Kiro was used throughout development.**
 
 ## 🚀 Quick Start
 
@@ -74,6 +84,7 @@ Live tests against the real Wayback Machine: `NETWORK_TESTS=1 npx vitest run tes
 - [x] AI-powered zombie detection
 - [x] Graveyard results interface (live streaming, selective fixing, preview)
 - [x] Export fixed documents (`POST /api/export`)
+- [x] Download every document checked in a visit as one zip, with a summary report
 
 ### Stretch Goals
 

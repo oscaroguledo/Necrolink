@@ -51,14 +51,16 @@ Untick one link, click **Preview**, then **Download fixed document**.
 
 ### 1:50–2:40 How Kiro built it
 Switch to the editor.
-- `.kiro/specs/`: "Each feature started as a Kiro spec: requirements, design, tasks."
-- `.kiro/steering/`: "Steering docs kept the theme, conventions and API rules consistent."
-- `.kiro/hooks/`: "After every file Kiro edits, a hook runs the affected tests. After every spec task, another type-checks, lints and runs the whole suite, so a task can't quietly break earlier work. A third keeps the README in sync with the specs."
-- `.agents/tasks/`: "Kiro wrote implementation plans and reviewed its own work."
-- `.kiro/settings/mcp.json` + `mcp-wayback/`: show Kiro's chat calling `find_snapshot` or `list_snapshots` (e.g. "When did Google Reader stop being archived as a working page?"). "The same archive tools as the app, available to Kiro while I write."
-- [BUGS_FOUND.md](../BUGS_FOUND.md): "Property-based tests caught real bugs: picking the closest snapshot by subtracting timestamps as numbers made a 1-second gap look 8.87 billion apart."
+- `.kiro/specs/`: "Each feature started as a Kiro spec: requirements, design, tasks. Link extraction, checking, zombie detection, and export — all spec-driven."
+- `.kiro/steering/`: "Steering docs kept the theme, conventions and API rules consistent across all sessions. The graveyard metaphor, TypeScript patterns, Wayback Machine rate limits — all defined here."
+- `.kiro/hooks/`: "Four hooks automated verification: test-on-save runs affected tests when files change, lint-on-save enforces zero warnings, verify-after-task runs the full suite after every spec task so nothing breaks quietly, and update-readme keeps docs in sync."
+- `.agents/tasks/`: "Kiro wrote implementation plans and reviewed its own work. Plans broke each feature into steps. Reviews caught bugs like the timestamp comparison issue."
+- `.kiro/settings/mcp.json` + `mcp-wayback/`: show Kiro's chat calling `find_snapshot` or `list_snapshots` (e.g. "When did Google Reader stop being archived as a working page?"). "A custom MCP server gives Kiro the same archive tools as the app. Each call goes through the real Internet Archive API."
+- [BUGS_FOUND.md](../BUGS_FOUND.md): "Property-based tests caught real bugs: picking the closest snapshot by subtracting timestamps as numbers made a 1-second gap look 8.87 billion seconds apart."
 
-*(Describe only what you actually did in Kiro; judges compare this with the repository. Each MCP call is a real Archive request: rehearse once, then record.)*
+For the complete story, see [docs/KIRO_USAGE.md](../docs/KIRO_USAGE.md).
+
+*(Each MCP call is a real Archive request: rehearse once, then record. Keep this section under 50 seconds to stay within 3 minutes total.)*
 
 ### 2:40–3:00 Close
 Back to the graveyard.
