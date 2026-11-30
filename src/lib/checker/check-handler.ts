@@ -8,7 +8,9 @@
  */
 
 import type { CheckResult } from '@/types/link';
-import { checkLink, type CheckDeps, type LinkToCheck } from './check-link';
+import { checkLink, sharedHealthCache, type CheckDeps, type LinkToCheck } from './check-link';
+import { sharedCache } from '@/lib/wayback/cdx';
+import type { TtlCache } from '@/lib/wayback/cache';
 import { log } from '@/lib/logger';
 import { createLimiter } from './concurrency';
 
@@ -73,6 +75,12 @@ export function parseCheckRequest(body: unknown): LinkToCheck[] {
     }
     return { id, url, ...(date ? { citationDate: date } : {}) };
   });
+}
+
+/** Share of lookups answered from the cache since the server started (0 to 1). */
+export function hitRate(cache: Pick<TtlCache<unknown>, 'hits' | 'misses'>): number {
+  const total = cache.hits + cache.misses;
+  return total > 0 ? Math.round((cache.hits / total) * 100) / 100 : 0;
 }
 
 function sseEvent(data: unknown, event?: string): string {
@@ -150,7 +158,7 @@ export function createCheckHandler(deps: CheckDeps = {}) {
         );
 
         summary.ms = Math.round(performance.now() - startedAt);
-        
+
         // Compute percentiles
         if (checkDurations.length > 0) {
           checkDurations.sort((a, b) => a - b);
@@ -166,21 +174,17 @@ export function createCheckHandler(deps: CheckDeps = {}) {
 
         send(sseEvent(summary, 'done'));
         log.info('check.finished', { ...summary, cancelled: controller.signal.aborted });
-        
-        // Log cache stats
-        const { sharedHealthCache } = await import('./check-link');
-        const { sharedCache } = await import('@/lib/wayback/cdx');
-        const healthTotal = sharedHealthCache.hits + sharedHealthCache.misses;
-        const cdxTotal = sharedCache.hits + sharedCache.misses;
+        // Cumulative since the server started; Wayback latency is on each wayback.query
+        const healthCache = deps.healthCache ?? sharedHealthCache;
         log.info('cache.stats', {
-          healthHits: sharedHealthCache.hits,
-          healthMisses: sharedHealthCache.misses,
-          healthHitRate: healthTotal > 0 ? Math.round((sharedHealthCache.hits / healthTotal) * 100) / 100 : 0,
+          healthHits: healthCache.hits,
+          healthMisses: healthCache.misses,
+          healthHitRate: hitRate(healthCache),
           cdxHits: sharedCache.hits,
           cdxMisses: sharedCache.misses,
-          cdxHitRate: cdxTotal > 0 ? Math.round((sharedCache.hits / cdxTotal) * 100) / 100 : 0,
+          cdxHitRate: hitRate(sharedCache),
         });
-        
+
         try {
           sink.close();
         } catch {

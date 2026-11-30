@@ -5,7 +5,7 @@
  */
 
 import { describe, test, expect, vi } from 'vitest';
-import { createCheckHandler } from '@/lib/checker/check-handler';
+import { createCheckHandler, hitRate } from '@/lib/checker/check-handler';
 import type { CheckDeps } from '@/lib/checker/check-link';
 import type { FetchResult } from '@/lib/checker/safe-fetch';
 import { TtlCache } from '@/lib/wayback/cache';
@@ -100,6 +100,38 @@ describe('POST /api/check', () => {
     const done = events.at(-1)!;
     expect(done.event).toBe('done');
     expect(done.data).toMatchObject({ total: 4, living: 1, ghost: 1, lost: 1, zombie: 1, error: 0 });
+  });
+
+  test('the done summary carries check-time percentiles and logs cache hit rates', async () => {
+    const { deps } = fakeDeps(5);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.stubEnv('LOG_IN_TESTS', '1');
+    try {
+      const events = await readEvents(
+        await createCheckHandler(deps)(
+          post({ links: Array.from({ length: 20 }, (_, i) => ({ id: `l${i}`, url: `https://example.com/alive${i}` })) })
+        )
+      );
+      const done = events.at(-1)!.data as { p50: number; p95: number; p99: number; ms: number };
+      expect(done.p50).toBeGreaterThanOrEqual(0);
+      expect(done.p50).toBeLessThanOrEqual(done.p95);
+      expect(done.p95).toBeLessThanOrEqual(done.p99);
+      expect(done.p99).toBeLessThanOrEqual(done.ms);
+
+      const logged = info.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
+      expect(logged.find((l) => l.event === 'check.finished')).toMatchObject({ total: 20, living: 20 });
+      // 20 different URLs, all new to this cache: 20 misses, no hits
+      expect(logged.find((l) => l.event === 'cache.stats')).toMatchObject({ healthHits: 0, healthMisses: 20, healthHitRate: 0 });
+    } finally {
+      info.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('hitRate is the share of lookups served from the cache', () => {
+    expect(hitRate({ hits: 0, misses: 0 })).toBe(0);
+    expect(hitRate({ hits: 3, misses: 1 })).toBe(0.75);
+    expect(hitRate({ hits: 1, misses: 2 })).toBe(0.33);
   });
 
   test('passes the citation date to the archive lookup', async () => {
