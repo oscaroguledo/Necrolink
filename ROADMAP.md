@@ -77,9 +77,8 @@
 - [x] Property test: exporting an export again changes nothing
 
 ### Day 19-20: Deployment
-- [ ] Deploy a working app URL (Vercel, or a Lightsail server; see [QUICKSTART.md](QUICKSTART.md#deployment))
-- [ ] Configure environment variables
-- [ ] HTTPS with Caddy
+- [ ] Deploy a working app URL on Vercel (see [QUICKSTART.md](QUICKSTART.md#deployment); no AWS requirement, and Amplify documents Next.js only up to 15)
+- [ ] Optional: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` in Vercel's environment variables
 - [ ] Test deployed version
 - [ ] Set up monitoring/logging (journald; optional CloudWatch agent. The app logs one JSON line per event)
 
@@ -176,7 +175,7 @@
 | Wayback API rate limits | Token bucket, circuit breaker and 24h cache, all in place |
 | Kiro API costs | Heuristics first; AI only for uncertain cases, capped per request and per IP |
 | Time crunch | Features are done: the remaining days go to deploy, video and write-up |
-| Deployment issues | Lightsail as backup to Vercel |
+| Deployment issues | Vercel only needs the repository; the app runs without the Kiro API |
 
 ## Daily Standup Questions
 

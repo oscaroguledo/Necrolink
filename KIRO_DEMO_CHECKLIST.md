@@ -150,8 +150,9 @@ Necrolink resurrects dead links from the Internet Archive, flags zombies (links 
 - Explain why manual tests would have missed them
 
 ### Section 4: Hosting
-The rules ask for a URL to the working app, not a particular host. Fill in once deployed (see [QUICKSTART.md](QUICKSTART.md#deployment)):
-- Where it runs, and that results stream as they are checked
+The rules ask for a URL to the working app, not a particular host, and there is no AWS requirement. It runs on Vercel (Amplify documents Next.js only up to 15; see [QUICKSTART.md](QUICKSTART.md#deployment)). Add the live URL once deployed:
+- Results stream to the page as each link is checked
+- It stays up until Jan 29, 2027, 1:00 PM Pacific, and works without the Kiro API (zombie detection falls back to heuristics)
 - The Kiro API key is kept in the host's settings, not in the repository
 - Logs are one JSON line per event, without filenames or cited URLs
 

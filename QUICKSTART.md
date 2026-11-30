@@ -4,33 +4,31 @@ Get up and running in 5 minutes.
 
 ## Prerequisites
 
-- Node.js 18+ installed
-- npm or yarn
+- Node.js 22.13 or newer (`engines` in package.json)
+- npm
 - Git
 
 ## Setup
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/necrolink.git
-cd necrolink
-
-# Install dependencies
+git clone https://github.com/oscaroguledo/Necrolink.git
+cd Necrolink
 npm install
+```
 
-# Copy environment variables
-cp .env.example .env.local
+The app works without any settings. The Kiro API is optional: without it,
+zombie detection uses its heuristics only (parked pages, redirects to another
+domain, title and text similarity). To turn on AI analysis, create `.env.local`:
 
-# Add your Kiro API key
-# Edit .env.local and add:
-# KIRO_API_KEY=your_key_here
-# KIRO_API_BASE_URL=your_kiro_endpoint
+```
+KIRO_API_KEY=<the key from your Kiro console>
+KIRO_API_BASE_URL=<the API endpoint shown in the Kiro console>
+# KIRO_MODEL=kiro/auto   (the default)
 ```
 
 ## Run Locally
 
 ```bash
-# Start development server
 npm run dev
 ```
 
@@ -38,66 +36,56 @@ Visit [http://localhost:3000](http://localhost:3000)
 
 ## Quick Test
 
-1. Upload a Markdown file with some URLs
-2. Wait for the graveyard view to appear
-3. See links classified as ghosts 👻, lost souls 🪦, zombies 🧟, or living 🕯️
-4. Click "Resurrect All" to fix broken links
-5. Download your fixed document
+1. Click **Try the demo document**, or drop a Markdown, HTML or PDF file.
+2. Watch the cards appear one by one as each link is checked.
+3. Links are sorted into living 🕯️, ghosts 👻, zombies 🧟 and lost souls 🪦.
+4. Untick any link you don't want changed, then **Preview** or **Download** the fixed document.
+5. Check more documents with **Keep this, check another**; with two or more,
+   **Download all N (.zip)** zips them with a summary.
 
 ## Development Workflow
 
-### Run Tests
 ```bash
-npm test
-```
-
-### Run Property-Based Tests
-```bash
-npm test -- property
-```
-
-### Lint Code
-```bash
-npm run lint
-```
-
-### Build for Production
-```bash
-npm run build
-npm start
+npm test                 # Vitest in watch mode
+npx vitest run           # one run of the whole suite
+npm run test:property    # property-based tests only
+npm run lint             # ESLint, no warnings allowed
+npm run build && npm start
 ```
 
 ## Using the Wayback Machine MCP Server
 
-The custom MCP server is in `.kiro/mcp-servers/wayback/`.
+The server is in `mcp-wayback/` and is registered for Kiro in
+`.kiro/settings/mcp.json` as `necrolink-wayback`, so Kiro starts it when you
+open the project. To run it by hand: `npm run mcp:wayback`.
 
-To use it in Kiro IDE:
+Tools:
 
-1. Open Kiro settings
-2. Add MCP server configuration
-3. Point to `.kiro/mcp-servers/wayback/`
-4. Restart Kiro
-5. Use `wayback_search`, `wayback_get`, `wayback_closest` tools in chat
+- `find_snapshot`: the archived copy closest to a date (or the newest)
+- `list_snapshots`: distinct captures of a URL over time
+- `check_link`: Necrolink's full check (living, ghost, lost soul or zombie, with the reason)
 
 ## Project Structure
 
 ```
-necrolink/
-├── .kiro/               # Kiro IDE configuration
+Necrolink/
+├── .kiro/
 │   ├── steering/        # Always-included context
-│   ├── specs/           # Feature specifications
+│   ├── specs/           # Feature specs (requirements, design, tasks)
 │   ├── hooks/           # Automated workflows
-│   └── mcp-servers/     # Custom MCP servers
+│   └── settings/        # mcp.json
+├── mcp-wayback/         # Wayback Machine MCP server
 ├── src/
-│   ├── app/             # Next.js pages and API routes
-│   ├── lib/             # Core logic
-│   │   ├── extractors/  # Link extraction from documents
-│   │   ├── checkers/    # Link health checking
-│   │   ├── wayback/     # Internet Archive client
-│   │   └── zombie/      # AI-powered content comparison
-│   └── components/      # React components
-├── tests/               # Test suites
-└── public/              # Static assets
+│   ├── app/             # Pages and API routes (check, export, extract, zombie)
+│   ├── components/      # React components
+│   ├── lib/
+│   │   ├── extractors/  # Markdown, HTML and PDF link extraction
+│   │   ├── checker/     # Link checks and the /api/check stream
+│   │   ├── wayback/     # Internet Archive client, cache, rate limiter
+│   │   ├── zombie/      # Content comparison and AI analysis
+│   │   └── exporters/   # Fixed Markdown and HTML, PDF report
+│   └── types/
+└── tests/               # unit, integration, property, components
 ```
 
 ## Common Tasks
@@ -105,35 +93,34 @@ necrolink/
 ### Add a New Link Extractor
 
 1. Read the spec: `.kiro/specs/link-extraction/` (requirements, design, tasks)
-2. Create file: `src/lib/extractors/your-format.ts`
-3. Write property-based tests: `tests/property/your-format.test.ts`
-4. Add to extractor factory: `src/lib/extractors/index.ts`
+2. Create the extractor: `src/lib/extractors/<format>.ts`
+3. Write property-based tests in `tests/property/`
+4. Register it in `src/lib/extractors/index.ts`
 
 ### Test the Wayback API
 
 ```bash
 # Query for snapshots
-curl "http://web.archive.org/cdx/search/cdx?url=example.com&output=json&limit=5"
+curl "https://web.archive.org/cdx/search/cdx?url=example.com&output=json&limit=5"
 
 # Get archived page
 curl "https://web.archive.org/web/20230615120000/https://example.com"
 ```
 
-### Check Rate Limiting
+### Internet Archive Pacing
 
-The rate limiter is in `src/lib/wayback/rate-limiter.ts`:
-- Max 5 requests/second to Wayback API
-- Exponential backoff on 429/503 responses
-- Logs all rate limit hits
+All requests to web.archive.org share one limiter (`src/lib/wayback/cdx.ts`):
+12 requests a minute with a burst of 5 (set `WAYBACK_MAX_PER_MINUTE` and
+`WAYBACK_BURST` to change them). After the Archive refuses a connection or
+answers 429, Necrolink stops contacting it for 5 minutes.
 
 ## Debugging
 
-### Enable Verbose Logging
+### Logs
 
-Edit `.env.local`:
-```
-LOG_LEVEL=debug
-```
+The server writes one JSON line per event (for example `check.finished`,
+`cache.stats`, `wayback.query`). Logs never contain filenames, document text
+or cited URLs. Tests are silent unless `LOG_IN_TESTS=1` is set.
 
 ### Test Zombie Detection
 
@@ -141,21 +128,20 @@ LOG_LEVEL=debug
 curl -X POST http://localhost:3000/api/zombie \
   -H "Content-Type: application/json" \
   -d '{
+    "linkId": "link_1",
     "url": "https://example.com/page",
-    "archivedContent": "original content here",
-    "currentContent": "different content here"
+    "finalUrl": "https://example.com/page",
+    "suspicionReason": "Redirected to another domain"
   }'
 ```
 
-### Inspect Wayback CDX Response
-
-```bash
-node scripts/test-wayback.js https://example.com
-```
+Each IP may call `/api/zombie` 20 times a minute; after that it gets 429.
 
 ## Deployment
 
-### Vercel (simplest)
+Deploy to **Vercel**. The hackathon has no AWS requirement, and Amplify
+Hosting documents Next.js only up to version 15 (this app uses Next.js 16),
+so Amplify isn't used.
 
 1. On vercel.com, **Add New → Project** and import the GitHub repository.
 2. Optional AI analysis: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` under
@@ -166,84 +152,26 @@ node scripts/test-wayback.js https://example.com
 on different server instances, so the in-memory caches are not always warm:
 run the demo once before recording.
 
-### AWS Lightsail (one long-running server)
-
-Use this if you want the caches and Internet Archive pacing in one process.
-(Amplify Hosting does not fit: it documents Next.js up to 15 and cuts SSR
-responses at about 30 seconds.)
-
-1. In the Lightsail console, create an instance: Linux, **OS Only → Ubuntu 24.04**,
-   the 2 GB plan (`next build` needs the memory).
-2. **Networking**: attach a static IP, and open ports 80 and 443 (HTTPS).
-3. Connect with SSH and install Node 22, Caddy and the app:
-
-   ```bash
-   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-   sudo apt-get install -y nodejs git caddy
-   git clone https://github.com/oscaroguledo/Necrolink.git && cd Necrolink
-   npm ci && npm run build
-   ```
-
-4. Optional AI analysis: put `KIRO_API_KEY` and `KIRO_API_BASE_URL` in `.env.local`.
-5. Run it as a service (`sudo nano /etc/systemd/system/necrolink.service`):
-
-   ```ini
-   [Unit]
-   Description=Necrolink
-   After=network-online.target
-
-   [Service]
-   User=ubuntu
-   WorkingDirectory=/home/ubuntu/Necrolink
-   Environment=NODE_ENV=production PORT=3000
-   ExecStart=/usr/bin/npm start
-   Restart=on-failure
-
-   [Install]
-   WantedBy=multi-user.target
-   ```
-
-   ```bash
-   sudo systemctl daemon-reload && sudo systemctl enable --now necrolink
-   ```
-
-6. HTTPS with Caddy. Without a domain, use sslip.io: for the static IP
-   `3.91.20.7`, the name is `3-91-20-7.sslip.io`. In `/etc/caddy/Caddyfile`:
-
-   ```
-   3-91-20-7.sslip.io {
-       reverse_proxy localhost:3000
-   }
-   ```
-
-   ```bash
-   sudo systemctl reload caddy
-   ```
-
-7. Open `https://3-91-20-7.sslip.io`, click **Try the demo document**, and check
-   the cards appear one by one (streaming works).
-
-Logs: `journalctl -u necrolink -f` (one JSON line per event). To update:
-`git pull && npm ci && npm run build && sudo systemctl restart necrolink`.
-
+Keep the app free and running until judging ends: **Jan 29, 2027, 1:00 PM
+Pacific**. It must keep working without the Kiro API (Kiro credits expire on
+Dec 31), which it does: zombie detection falls back to its heuristics.
 
 ## Troubleshooting
 
 ### "Module not found" errors
 ```bash
-rm -rf node_modules package-lock.json
-npm install
+rm -rf node_modules
+npm ci
 ```
 
 ### PDF extraction fails
 PDFs are parsed with `pdfjs-dist`; reinstall dependencies with `npm ci`.
 Encrypted and corrupt PDFs are rejected with a clear error.
 
-### Wayback API timeouts
-Check rate limiting settings in `.env.local`:
-```
-WAYBACK_RATE_LIMIT=5
-```
+### Wayback lookups are slow or blocked
+The Internet Archive blocks clients that go too fast, so lookups are paced
+(see [Internet Archive Pacing](#internet-archive-pacing)). If it has blocked you,
+wait 5 minutes; lower `WAYBACK_MAX_PER_MINUTE` if it keeps happening.
 
 ### Tests hanging
 `npm test` starts Vitest in watch mode; use `npx vitest run` for a single run.
