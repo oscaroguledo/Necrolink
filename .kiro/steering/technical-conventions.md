@@ -306,13 +306,14 @@ test('normalized URLs preserve domain and path', () => {
 
 ### Concurrency
 - Check links in parallel (max 10 concurrent)
-- Rate limit Wayback queries to 5/second
+- Pace Wayback requests: 12 a minute, burst of 5, one shared limiter (see api-guidelines.md)
 - Batch zombie detection queries
 
 ### Caching
 - Cache Wayback CDX lookups for 24 hours
 - Cache link health checks for 1 hour
-- Use Redis if deployed, in-memory for local dev
+- Cache zombie reports for 24 hours
+- In-memory `TtlCache` only (size-capped, per server process); no Redis
 
 ## Code Style
 
@@ -369,48 +370,38 @@ test(zombie): add property tests for content diff
 
 ## Environment Variables
 
+All optional: the app runs without any. `.env.example` lists them; copy it to
+`.env.local` (never commit `.env.local`).
+
 ```bash
-# .env.local
-WAYBACK_API_KEY=          # if we get API access
-KIRO_API_KEY=        # for zombie detection
-NEXT_PUBLIC_APP_URL=      # for CORS
-NODE_ENV=development
-RATE_LIMIT_MAX=100        # requests per 15 minutes
+KIRO_API_KEY=             # AI comparison for unclear zombie cases
+KIRO_API_BASE_URL=        # with the key; without both, text comparison decides
+# KIRO_MODEL=kiro/auto
+# WAYBACK_MAX_PER_MINUTE=12
+# WAYBACK_BURST=5
 ```
 
-Never commit `.env.local` — use `.env.example` for documentation.
+Tests only: `LOG_IN_TESTS=1` shows logs, `NETWORK_TESTS=1` runs `tests/network`
+against the live Wayback Machine.
 
-## Deployment Options
+## Deployment
 
-### Vercel (Easiest, Recommended)
-- Zero-config deployment: `vercel`
-- Automatic HTTPS and global CDN
-- Built-in analytics
-- Streaming responses work out of the box
-- Free tier covers hackathon needs
+Deploy to **Vercel** (import the GitHub repository; add the Kiro variables
+under Settings → Environment Variables if wanted). Results stream from
+`/api/check` for up to 300 seconds (`maxDuration`).
 
-### AWS Amplify (Sponsor Platform)
-- Shows AWS integration for judges
-- `amplify init && amplify add hosting && amplify publish`
-- Use AWS Secrets Manager for API keys
-- CloudWatch for logging
-- More complex but demonstrates AWS usage
+There is no AWS requirement. Amplify Hosting documents Next.js only up to 15
+and this app uses Next.js 16, so it isn't used.
 
-### Cloudflare Pages (Alternative)
-- Free tier with Workers
-- Global edge network
-- Good DX with `wrangler`
+The app must stay free and running until Jan 29, 2027, 1:00 PM Pacific, and
+work without the Kiro API.
 
 ## Monitoring and Logging
 
 ### Log Structured Data
 ```typescript
-logger.info('link_checked', {
-  url: link.url,
-  status: link.status,
-  duration_ms: elapsed,
-  archived_found: !!link.archived
-});
+// One JSON line per event; never filenames, document text or cited URLs
+log.info('check.finished', { total, living, ghost, lost, zombie, error, ms, p50, p95, p99 });
 ```
 
 ### Track Key Metrics

@@ -67,95 +67,38 @@ getWaybackUrl('example.com/page.html', '20230615120000')
 
 ### Rate Limits
 
-The Internet Archive doesn't publish official rate limits, but community guidelines suggest:
+The Internet Archive doesn't publish limits, and it refuses connections for
+several minutes when a client goes too fast. We were blocked at 5 requests a
+second, and again by bursts of about 8, while testing.
 
-- **Maximum 5 requests per second** per IP
-- **Burst allowance**: Up to 10 concurrent connections
-- **Backoff required**: If you receive 429 or 503 responses
+- **12 requests a minute**, with a **burst of 5**, for CDX lookups and archived
+  page downloads together (`WAYBACK_MAX_PER_MINUTE`, `WAYBACK_BURST`)
+- **One limiter per server process** (`sharedLimiter`, a `TokenBucketLimiter`
+  in `src/lib/wayback/cdx.ts`): every request to web.archive.org goes through it
+- **Circuit breaker**: after a refused connection or a 429, stop contacting the
+  Archive for 5 minutes (`wayback.blocked` log) instead of extending the block
 
-#### Implementation
 ```typescript
-// src/lib/wayback/rate-limiter.ts
-export class WaybackRateLimiter {
-  private queue: Array<() => void> = [];
-  private activeRequests = 0;
-  private readonly maxConcurrent = 5;
-  private readonly minInterval = 200; // 200ms = 5 req/sec
-  private lastRequestTime = 0;
-
-  async acquire(): Promise<void> {
-    return new Promise((resolve) => {
-      const tryAcquire = () => {
-        const now = Date.now();
-        const timeSinceLastRequest = now - this.lastRequestTime;
-        
-        if (
-          this.activeRequests < this.maxConcurrent &&
-          timeSinceLastRequest >= this.minInterval
-        ) {
-          this.activeRequests++;
-          this.lastRequestTime = now;
-          resolve();
-        } else {
-          const delay = Math.max(
-            this.minInterval - timeSinceLastRequest,
-            0
-          );
-          setTimeout(tryAcquire, delay);
-        }
-      };
-      
-      tryAcquire();
-    });
-  }
-
-  release(): void {
-    this.activeRequests--;
-  }
-}
+// src/lib/wayback/cdx.ts
+export const sharedLimiter: SlotLimiter = new TokenBucketLimiter(WAYBACK_MAX_PER_MINUTE, WAYBACK_BURST);
 ```
 
 ### Caching Strategy
 
-**Cache CDX lookups aggressively** — archived snapshots don't change.
+**Cache CDX lookups aggressively**: archived snapshots don't change.
 
-#### Cache Keys
-```typescript
-function getCacheKey(url: string, date?: string): string {
-  const normalized = normalizeUrl(url);
-  return date 
-    ? `cdx:${normalized}:${date}`
-    : `cdx:${normalized}:latest`;
-}
-```
+All caches are in memory (`TtlCache` in `src/lib/wayback/cache.ts`: a TTL per
+entry, a size cap, least recently used evicted first). Each server process has
+its own; there is no Redis. Misses are cached too (`null` = "looked, nothing there").
 
-#### Cache Duration
-- **CDX metadata**: 7 days (snapshots don't disappear)
-- **Link availability checks**: 1 hour (pages may become available)
-- **Content comparisons**: 24 hours (zombie status may change)
+| Cache | Key | TTL |
+|---|---|---|
+| CDX lookups (`cdx.ts`) | `cdx:<url>:<citation day or latest>` | 24 hours |
+| Link health (`check-link.ts`) | the URL | 1 hour (pages may come back) |
+| Zombie reports (`detector.ts`) | `zombie:<url>:<final url>:<snapshot timestamp>` | 24 hours |
 
-#### Storage
-```typescript
-// Local dev: in-memory cache
-const cache = new Map<string, { data: any; expires: number }>();
-
-// Production: Redis
-import { Redis } from 'ioredis';
-const redis = new Redis(process.env.REDIS_URL);
-
-async function getCached<T>(key: string): Promise<T | null> {
-  if (process.env.NODE_ENV === 'development') {
-    const entry = cache.get(key);
-    if (entry && entry.expires > Date.now()) {
-      return entry.data;
-    }
-    return null;
-  }
-  
-  const data = await redis.get(key);
-  return data ? JSON.parse(data) : null;
-}
-```
+Durations are in `CACHE_TTL_MS`. Hits and misses are logged in `cache.stats`
+after each `/api/check`.
 
 ### Error Handling
 
@@ -348,39 +291,21 @@ const wasRedirected = finalUrl !== url;
 
 ## Monitoring and Logging
 
+Use `log` from `src/lib/logger.ts`: one JSON line per event. **Never log
+filenames, document text or cited URLs** (steering/working-with-existing-code.md).
+
 ### Log API Calls
 ```typescript
-logger.info('wayback_query', {
-  url: originalUrl,
-  from: fromDate,
-  to: toDate,
-  found: snapshots.length,
-  cached: fromCache,
-  duration_ms: elapsed
-});
+log.info('wayback.query', { cached: false, found: result !== null, snapshots, latencyMs });
 ```
 
 ### Track Failures
 ```typescript
-logger.warn('wayback_failure', {
-  url: originalUrl,
-  error: error.message,
-  statusCode: response?.status,
-  retries: attempt
-});
+log.warn('wayback.blocked', { minutes: 5 }); // the circuit breaker opened
 ```
 
-### Alert on Rate Limits
-If we hit rate limits repeatedly, we're checking too fast:
-```typescript
-if (response.status === 429) {
-  logger.error('rate_limit_exceeded', {
-    api: 'wayback',
-    url: originalUrl,
-    retryAfter: response.headers.get('Retry-After')
-  });
-}
-```
+A 429 or refused connection opens the circuit breaker (see Rate Limits); log
+the status code and retry count, never the URL.
 
 ---
 
