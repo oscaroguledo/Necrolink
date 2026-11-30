@@ -4,7 +4,7 @@ Get up and running in 5 minutes.
 
 ## Prerequisites
 
-- Node.js 22.13 or newer (`engines` in package.json)
+- Node.js 22, version 22.13 or newer (`engines` in package.json)
 - npm
 - Git
 

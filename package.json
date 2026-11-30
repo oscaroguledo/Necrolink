@@ -66,6 +66,6 @@
     "url": "https://github.com/oscaroguledo/Necrolink.git"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": "^22.13.0"
   }
 }
