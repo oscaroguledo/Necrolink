@@ -5,7 +5,7 @@ const nextConfig = {
   serverExternalPackages: ['pdfjs-dist'],
   // No CORS headers: the API is only called by Necrolink's own pages. Allowing
   // every origin would let any website use this server to fetch URLs and spend
-  // the Internet Archive and AI budgets.
+  // our Internet Archive budget.
 };
 
 module.exports = nextConfig;

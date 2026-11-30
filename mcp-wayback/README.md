@@ -33,9 +33,7 @@ because it fetches the live URL.
 npm run mcp:wayback        # MCP over stdio; logs go to stderr
 ```
 
-Optional environment: `WAYBACK_MAX_PER_MINUTE`, `WAYBACK_BURST` (pacing),
-`KIRO_API_KEY` / `KIRO_API_BASE_URL` / `KIRO_MODEL` (AI comparison for unclear
-zombies in `check_link`).
+Optional environment: `WAYBACK_MAX_PER_MINUTE`, `WAYBACK_BURST` (pacing).
 
 The server and the web app each pace their own requests. If you run both and
 the Internet Archive starts refusing connections, lower `WAYBACK_MAX_PER_MINUTE`.

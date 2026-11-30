@@ -16,15 +16,9 @@ cd Necrolink
 npm install
 ```
 
-The app works without any settings. The Kiro API is optional: without it,
-zombie detection uses its heuristics only (parked pages, redirects to another
-domain, title and text similarity). To turn on AI analysis, create `.env.local`:
-
-```
-KIRO_API_KEY=<the key from your Kiro console>
-KIRO_API_BASE_URL=<the API endpoint shown in the Kiro console>
-# KIRO_MODEL=kiro/auto   (the default)
-```
+The app needs no settings and no API keys. Zombie detection compares page
+text locally (parked pages, redirects to another domain, title and text
+similarity), so it uses no paid API.
 
 ## Run Locally
 
@@ -82,7 +76,7 @@ Necrolink/
 │   │   ├── extractors/  # Markdown, HTML and PDF link extraction
 │   │   ├── checker/     # Link checks and the /api/check stream
 │   │   ├── wayback/     # Internet Archive client, cache, rate limiter
-│   │   ├── zombie/      # Content comparison and AI analysis
+│   │   ├── zombie/      # Content comparison
 │   │   └── exporters/   # Fixed Markdown and HTML, PDF report
 │   └── types/
 └── tests/               # unit, integration, property, components
@@ -144,8 +138,7 @@ Hosting documents Next.js only up to version 15 (this app uses Next.js 16),
 so Amplify isn't used.
 
 1. On vercel.com, **Add New → Project** and import the GitHub repository.
-2. Optional AI analysis: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` under
-   **Settings → Environment Variables**.
+2. Keep the defaults; no environment variables are needed.
 3. Deploy, open the URL and click **Try the demo document**.
 
 `/api/check` streams for up to 300 seconds (`maxDuration`). Requests can land
@@ -153,8 +146,7 @@ on different server instances, so the in-memory caches are not always warm:
 run the demo once before recording.
 
 Keep the app free and running until judging ends: **Jan 29, 2027, 1:00 PM
-Pacific**. It must keep working without the Kiro API (Kiro credits expire on
-Dec 31), which it does: zombie detection falls back to its heuristics.
+Pacific**. It uses no paid API, so nothing expires before then.
 
 ## Troubleshooting
 

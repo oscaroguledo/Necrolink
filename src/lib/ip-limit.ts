@@ -1,6 +1,6 @@
 /**
  * Requests per client IP in a fixed time window, kept in memory. Each server
- * instance counts on its own, which is enough to stop one client draining AI calls.
+ * instance counts on its own, which is enough to stop one client flooding other sites through us.
  */
 
 export interface IpLimiter {

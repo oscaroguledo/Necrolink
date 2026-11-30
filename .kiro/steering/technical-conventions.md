@@ -49,7 +49,7 @@ necrolink/
 │   │   ├── extractors/    # PDF, MD, HTML parsers
 │   │   ├── checkers/      # Link classification logic
 │   │   ├── wayback/       # Internet Archive client
-│   │   ├── zombie/        # AI content comparison
+│   │   ├── zombie/        # Content comparison
 │   │   └── exporters/     # Document reconstruction
 │   ├── components/        # React components
 │   └── types/             # TypeScript definitions
@@ -370,13 +370,10 @@ test(zombie): add property tests for content diff
 
 ## Environment Variables
 
-All optional: the app runs without any. `.env.example` lists them; copy it to
-`.env.local` (never commit `.env.local`).
+Both optional: the app runs without any settings. `.env.example` lists them;
+copy it to `.env.local` (never commit `.env.local`).
 
 ```bash
-KIRO_API_KEY=             # AI comparison for unclear zombie cases
-KIRO_API_BASE_URL=        # with the key; without both, text comparison decides
-# KIRO_MODEL=kiro/auto
 # WAYBACK_MAX_PER_MINUTE=12
 # WAYBACK_BURST=5
 ```
@@ -386,15 +383,14 @@ against the live Wayback Machine.
 
 ## Deployment
 
-Deploy to **Vercel** (import the GitHub repository; add the Kiro variables
-under Settings → Environment Variables if wanted). Results stream from
+Deploy to **Vercel**: import the GitHub repository, no settings needed. Results stream from
 `/api/check` for up to 300 seconds (`maxDuration`).
 
 There is no AWS requirement. Amplify Hosting documents Next.js only up to 15
 and this app uses Next.js 16, so it isn't used.
 
-The app must stay free and running until Jan 29, 2027, 1:00 PM Pacific, and
-work without the Kiro API.
+The app must stay free and running until Jan 29, 2027, 1:00 PM Pacific. It uses
+no paid API, so nothing expires.
 
 ## Monitoring and Logging
 

@@ -1,8 +1,9 @@
-# Zombie Detection (AI-Powered Content Comparison): Design
+# Zombie Detection (Content Comparison): Design
 
 **Status**: Implemented  
 **Created**: 2026-11-12  
-**Owner**: Core Team
+**Owner**: Core Team  
+**Changed**: 2026-11-29: the AI stage (Kiro API) was removed; uncertain cases get a cautious heuristic verdict (see Stage 2).
 
 ---
 
@@ -49,9 +50,9 @@
                          │
                          ▼
               ┌────────────────────────┐
-              │ Stage 2: AI Analysis   │
-              │ (Kiro API)             │
-              │ Compare content        │
+              │ Stage 2: Uncertain     │
+              │ cautious verdict from  │
+              │ text that survived     │
               └──────────┬─────────────┘
                          │
                  ┌───────┴────────┐
@@ -66,7 +67,7 @@
 
 ### Stage 1: Quick Similarity Check
 
-**Goal**: Filter out obvious living links to avoid expensive AI calls
+**Goal**: Decide the obvious cases quickly and with high confidence
 
 ```typescript
 interface QuickCheckResult {
@@ -116,7 +117,7 @@ async function quickSimilarityCheck(
     };
   }
   
-  // Uncertain - needs AI analysis
+  // Uncertain - stage 2 decides
   return {
     isLikelySame: false,
     reason: 'Uncertain, needs deeper check',
@@ -138,83 +139,19 @@ function calculateStringSimilarity(a: string, b: string): number {
 }
 ```
 
-### Stage 2: AI-Powered Analysis
+### Stage 2: Uncertain Cases
 
-**Goal**: Determine if content topic/purpose has changed
+_Changed 2026-11-29: this stage used to ask the Kiro API. The AI was removed, so the
+app needs no API key and costs nothing to run._
 
-```typescript
-interface ZombieAnalysis {
-  isZombie: boolean;
-  confidence: number;
-  reason: string;
-  changes: {
-    titleChanged: boolean;
-    contentDrift: 'none' | 'minor' | 'major' | 'complete';
-    possibleTakeover: boolean;
-  };
-}
+When the quick check is inconclusive (similarity between 0.1 and 0.5), the verdict
+comes from how much of the original text survived (`detector.ts`):
 
-async function analyzeWithAI(
-  archivedContent: string,
-  currentContent: string,
-  archivedTitle: string,
-  currentTitle: string
-): Promise<ZombieAnalysis> {
-  const prompt = `Compare these two versions of the same web page:
+- similarity below 0.3 → zombie: "Much of the original text is no longer on the page"
+- otherwise → living: "The page has changed, but much of the original text is still there"
+- confidence 0.55 either way, so the card makes clear it is a judgment call
 
-ARCHIVED VERSION (from ${archivedDate}):
-Title: ${archivedTitle}
-Content (first 2000 chars): ${archivedContent.substring(0, 2000)}
-
-CURRENT VERSION:
-Title: ${currentTitle}
-Content (first 2000 chars): ${currentContent.substring(0, 2000)}
-
-Determine if this is a "zombie link" — a URL that still loads but no longer shows the same content.
-
-A link IS a zombie if:
-- The title changed completely (not just minor edits)
-- The content topic is different (e.g., research paper → advertisement)
-- The domain appears to have been taken over (now shows spam/casino/parking page)
-- The original information is gone and replaced with unrelated content
-
-A link is NOT a zombie if:
-- The content was updated but still covers the same topic
-- The page was redesigned but the information remains
-- Minor corrections or additions were made
-- It's the same site with a new template
-
-Respond with JSON only:
-{
-  "isZombie": boolean,
-  "confidence": number (0-1),
-  "reason": string (one sentence explaining the decision),
-  "changes": {
-    "titleChanged": boolean,
-    "contentDrift": "none" | "minor" | "major" | "complete",
-    "possibleTakeover": boolean
-  }
-}`;
-
-  // Kiro API: OpenAI-compatible chat completions endpoint
-  const res = await fetch(`${process.env.KIRO_API_BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.KIRO_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: process.env.KIRO_MODEL ?? 'kiro/auto',
-      max_tokens: 500,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-  if (!res.ok) throw new Error(`Kiro API error ${res.status}`);
-
-  const data = await res.json();
-  return JSON.parse(data.choices[0].message.content);
-}
-```
+Strong signals (parked page, new spam terms) are checked before this and always win.
 
 ### Content Extraction with Readability
 
@@ -327,20 +264,10 @@ function removeWaybackToolbar(html: string): string {
 
 ---
 
-## Cost Analysis
+## Cost
 
-**Kiro API usage** (as of Nov 2026):
-- Calls are billed against the Kiro account's credits (see the Kiro account/billing page)
-- Hackathon participants can request extra Kiro credits (Kiroween Resources tab)
-
-**Estimated usage**:
-- Average prompt: ~4000 tokens (2000 archived + 2000 current + prompt)
-- Average output: ~100 tokens (JSON response)
-- 1000 links → ~1000 calls without filtering
-
-**Optimization**:
-- Quick check filters out 70%+ → only ~300 AI calls for 1000 links
-- Well within hackathon budget ✅
+No paid API: zombie detection downloads two pages (current and archived) and
+compares their text locally.
 
 ---
 

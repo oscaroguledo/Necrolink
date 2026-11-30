@@ -52,8 +52,7 @@
 ### Day 13-14: Zombie Detection ✅
 - [x] Write spec for zombie detection
 - [x] Implement page content fetcher (SSRF-safe, Readability)
-- [x] Build AI comparison prompt
-- [x] Integrate the Kiro API (optional; heuristics work without it)
+- [x] Compare archived and current text (the Kiro API stage was built, then removed on Nov 29: no paid API needed)
 - [x] Test with known zombie cases (`tests/fixtures/zombie/`)
 - [x] Create `/api/zombie` endpoint (20 requests a minute per IP)
 
@@ -78,7 +77,6 @@
 
 ### Day 19-20: Deployment
 - [ ] Deploy a working app URL on Vercel (see [QUICKSTART.md](QUICKSTART.md#deployment); no AWS requirement, and Amplify documents Next.js only up to 15)
-- [ ] Optional: add `KIRO_API_KEY` and `KIRO_API_BASE_URL` in Vercel's environment variables
 - [ ] Test deployed version
 - [ ] Check the live app weekly until Jan 29, 2027 (logs are in Vercel's Logs tab, one JSON line per event)
 
@@ -129,7 +127,7 @@
 
 ### Working App
 - [ ] Public URL to the working app (no AWS requirement in the rules)
-- [ ] Keep it free and running until judging ends (Jan 29, 2027, 1:00 PM Pacific), working without the Kiro API after credits expire on Dec 31
+- [ ] Keep it free and running until judging ends (Jan 29, 2027, 1:00 PM Pacific), with no paid API (none is used)
 
 ### Innovation Points ✅
 - [x] Uses public APIs (Internet Archive)
@@ -173,9 +171,8 @@
 |------|------------|
 | PDF parsing too hard | Done with pdfjs-dist; Markdown/HTML were built first |
 | Wayback API rate limits | Token bucket, circuit breaker and 24h cache, all in place |
-| Kiro API costs | Heuristics first; AI only for uncertain cases, capped per request and per IP |
 | Time crunch | Features are done: the remaining days go to deploy, video and write-up |
-| Deployment issues | Vercel only needs the repository; the app runs without the Kiro API |
+| Deployment issues | Vercel only needs the repository; no settings or API keys |
 
 ## Daily Standup Questions
 

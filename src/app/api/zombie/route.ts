@@ -5,11 +5,11 @@
  * - Re-checking a link without re-uploading the document
  * - Future UI feature: "Re-check this zombie link"
  *
- * Each request may spend one AI call, so each IP gets 20 requests a minute.
+ * Each request downloads two pages, so each IP gets 20 requests a minute.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { detectZombie, type ZombieInput, type AiBudget } from '@/lib/zombie/detector';
+import { detectZombie, type ZombieInput } from '@/lib/zombie/detector';
 import type { ArchivedSnapshot } from '@/types/link';
 import { log } from '@/lib/logger';
 import { clientIp, createIpLimiter } from '@/lib/ip-limit';
@@ -104,9 +104,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ...(body.archived ? { archived: body.archived } : {}),
     };
 
-    // Allow 1 AI call for this request
-    const aiBudget: AiBudget = { remaining: 1 };
-    const report = await detectZombie(input, { aiBudget });
+    const report = await detectZombie(input);
 
     const elapsed = Math.round(performance.now() - startedAt);
     log.info('zombie.finished', {

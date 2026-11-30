@@ -34,7 +34,6 @@ interface Props {
 const date = (iso?: string) => (iso ? iso.slice(0, 10) : '');
 const METHOD: Record<string, string> = {
   heuristic: 'compared page text',
-  ai: 'compared by AI',
   unverified: 'not verified: could not compare',
 };
 

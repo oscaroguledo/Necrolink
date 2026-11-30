@@ -177,71 +177,17 @@ function findClosestSnapshot(
 }
 ```
 
-## Kiro API
+## Zombie Detection: No AI API
 
-Used for zombie detection — comparing archived and current page content.
+Zombie detection compares the archived and current page text locally
+(`src/lib/zombie/`). The app calls no AI API, needs no API key and costs
+nothing to run. Do not add one back without asking: the app must keep working
+for judges with no paid services.
 
-### Usage Guidelines
-
-- **One comparison per suspicious link** (not every link)
-- **Batch requests when possible** (future optimization)
-- **Cache results** for 24 hours (content drift is slow)
-
-### Prompt Template
-
-```typescript
-const zombieDetectionPrompt = `
-Compare these two versions of the same web page:
-
-ARCHIVED VERSION (from ${archivedDate}):
-Title: ${archivedTitle}
-Content: ${archivedContent.substring(0, 2000)}
-
-CURRENT VERSION:
-Title: ${currentTitle}
-Content: ${currentContent.substring(0, 2000)}
-
-Determine if this is a "zombie link" — a URL that still loads but no longer shows the same content.
-
-Respond with JSON:
-{
-  "isZombie": boolean,
-  "confidence": number (0-1),
-  "reason": string (one sentence),
-  "changes": {
-    "titleChanged": boolean,
-    "contentDrift": "none" | "minor" | "major" | "complete",
-    "possibleTakeover": boolean
-  }
-}
-
-A link is a zombie if:
-- The title changed completely (not just minor edits)
-- The content topic is different (a research paper → an ad)
-- The domain appears to have been taken over (now shows spam/casino/parking page)
-
-A link is NOT a zombie if:
-- The content was updated but still covers the same topic
-- The page was redesigned but the information remains
-- Minor corrections or additions were made
-`;
-```
-
-### Rate Limits
-
-Kiro API rate limits and credit usage depend on the Kiro account plan; check the Kiro console for current numbers (Nov 2026).
-
-For our use case:
-- Call the Kiro API (OpenAI-compatible `/chat/completions`) with `KIRO_API_KEY`; model from `KIRO_MODEL` (default `kiro/auto`)
-- Limit to **40 requests/min** to stay under limits
-- Queue zombie checks and process in batches
-
-### Cost Optimization
-
-- Only check links that are **suspicious** (redirects, different domain, changed title tag)
-- Truncate content to 2000 characters per version (4000 tokens total)
-- Cache results by URL + content hash
-- Each comparison uses Kiro credits; keep calls to suspicious links only
+- Only check links that are **suspicious** (redirects, different domain)
+- Strong signals first (parked page, new spam terms), then text similarity
+- Uncertain cases get a cautious verdict (confidence 0.55)
+- Reports are cached for 24 hours
 
 ## Content Fetching Best Practices
 

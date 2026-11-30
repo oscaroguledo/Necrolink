@@ -5,19 +5,16 @@
  *    no toolbar) in parallel, through the SSRF-safe fetcher.
  * 2. Strong signals decide immediately: parked / for-sale page, new spam.
  * 3. Quick check: clearly different → zombie; clearly similar → living.
- * 4. Only uncertain cases go to the Kiro API (if configured and in budget),
- *    so the AI never overrules a strong heuristic signal.
- * 5. Without AI, uncertain cases get a cautious heuristic verdict.
+ * 4. Uncertain cases get a cautious verdict from how much text survived.
  */
 
 import type { ArchivedSnapshot, ContentChanges, ZombieReport } from '@/types/link';
 import { fetchPage, type PageResult, type SafeFetchOptions } from '@/lib/checker/safe-fetch';
-import { sharedLimiter, parseWaybackTimestamp, isArchiveBlocked, reportArchiveThrottled } from '@/lib/wayback/cdx';
+import { sharedLimiter, isArchiveBlocked, reportArchiveThrottled } from '@/lib/wayback/cdx';
 import type { SlotLimiter } from '@/lib/wayback/rate-limiter';
 import { TtlCache, CACHE_TTL_MS } from '@/lib/wayback/cache';
 import { extractMainContent, detectParkedPage, spamTerms, type PageContent } from './content';
 import { contentSimilarity, jaccard, wordCount } from './similarity';
-import { analyzeWithAI, aiConfigFromEnv, type AiAnalysisInput, type AiAnalysis } from './ai';
 
 export interface ZombieInput {
   url: string;
@@ -28,16 +25,8 @@ export interface ZombieInput {
   suspicionReason: string;
 }
 
-/** Shared per /api/check request so one document cannot exhaust AI credits. */
-export interface AiBudget {
-  remaining: number;
-}
-
 export interface ZombieDeps {
   fetchPage?: (url: string, options: SafeFetchOptions) => Promise<PageResult>;
-  /** Set to null to disable AI analysis. */
-  analyze?: ((input: AiAnalysisInput) => Promise<AiAnalysis>) | null;
-  aiBudget?: AiBudget;
   archiveLimiter?: SlotLimiter;
   cache?: TtlCache<ZombieReport>;
   signal?: AbortSignal;
@@ -58,19 +47,10 @@ export function driftFromSimilarity(similarity: number): ContentChanges['content
   return 'complete';
 }
 
-/** ISO date of the archived copy, from `timestamp` or, failing that, the raw Wayback timestamp. */
-function archivedIsoDate(snapshot?: ArchivedSnapshot): string {
-  if (!snapshot) return '';
-  if (!Number.isNaN(Date.parse(snapshot.timestamp))) return new Date(snapshot.timestamp).toISOString();
-  const ms = parseWaybackTimestamp(snapshot.originalTimestamp);
-  return Number.isNaN(ms) ? '' : new Date(ms).toISOString();
-}
-
 const quote = (title: string) => (title.length > 60 ? `"${title.slice(0, 57)}..."` : `"${title}"`);
 
 export async function detectZombie(input: ZombieInput, deps: ZombieDeps = {}): Promise<ZombieReport> {
   const getPage = deps.fetchPage ?? fetchPage;
-  const analyze = deps.analyze === undefined ? (aiConfigFromEnv() ? analyzeWithAI : null) : deps.analyze;
   const limiter = deps.archiveLimiter ?? sharedLimiter;
   const cache = deps.cache ?? sharedCache;
 
@@ -182,31 +162,7 @@ export async function detectZombie(input: ZombieInput, deps: ZombieDeps = {}): P
     });
   }
 
-  // Uncertain: stage 2 (AI) if available and in budget
-  const budget = deps.aiBudget;
-  if (analyze && (!budget || budget.remaining > 0)) {
-    if (budget) budget.remaining--;
-    try {
-      const ai = await analyze({
-        url: input.url,
-        finalUrl: input.finalUrl,
-        archivedDate: archivedIsoDate(input.archived),
-        archived: { title: archived.title, text: archived.text },
-        current: { title: current.title, text: current.text },
-      });
-      return finish({
-        ...base,
-        isZombie: ai.isZombie,
-        confidence: ai.confidence,
-        method: 'ai',
-        reason: ai.reason,
-        changes: { ...ai.changes, ...(redirectTarget ? { redirectTarget } : {}) },
-      });
-    } catch {
-      // fall through to the heuristic verdict
-    }
-  }
-
+  // Uncertain: judge by how much of the original text survived
   const isZombie = similarity < 0.3;
   return finish({
     ...base,

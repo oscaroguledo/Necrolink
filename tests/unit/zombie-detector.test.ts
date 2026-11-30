@@ -12,7 +12,6 @@ import type { PageResult } from '@/lib/checker/safe-fetch';
 import { RateLimiter } from '@/lib/wayback/rate-limiter';
 import { TtlCache } from '@/lib/wayback/cache';
 import type { ArchivedSnapshot } from '@/types/link';
-import type { AiAnalysis, AiAnalysisInput } from '@/lib/zombie/ai';
 import { extractMainContent } from '@/lib/zombie/content';
 import { contentSimilarity } from '@/lib/zombie/similarity';
 
@@ -37,17 +36,11 @@ function deps(current: string | null, overrides: Partial<ZombieDeps> = {}) {
   });
   return {
     fetchPage,
-    d: { fetchPage, analyze: null, archiveLimiter: new RateLimiter(0), cache: new TtlCache(), ...overrides } as ZombieDeps,
+    d: { fetchPage, archiveLimiter: new RateLimiter(0), cache: new TtlCache(), ...overrides } as ZombieDeps,
   };
 }
 
 const input = (finalUrl = URL_) => ({ url: URL_, finalUrl, archived: SNAPSHOT, suspicionReason: 'Redirects to a different site' });
-const aiSays = (isZombie: boolean): AiAnalysis => ({
-  isZombie,
-  confidence: 0.8,
-  reason: isZombie ? 'AI: different topic' : 'AI: same topic, rewritten',
-  changes: { titleChanged: true, contentDrift: isZombie ? 'complete' : 'minor', possibleTakeover: false },
-});
 
 describe('rawArchiveUrl', () => {
   test('uses id_ mode so the Wayback toolbar is not included', () => {
@@ -56,14 +49,12 @@ describe('rawArchiveUrl', () => {
 });
 
 describe('detectZombie: known cases (task 6.1)', () => {
-  test('parked domain → zombie, takeover, without needing the AI', async () => {
-    const analyze = vi.fn();
-    const report = await detectZombie(input(), deps(html('parked.html'), { analyze }).d);
+  test('parked domain → zombie, takeover', async () => {
+    const report = await detectZombie(input(), deps(html('parked.html')).d);
 
     expect(report).toMatchObject({ isZombie: true, method: 'heuristic', changes: { possibleTakeover: true, contentDrift: 'complete' } });
     expect(report.confidence).toBeGreaterThanOrEqual(0.9);
     expect(report.reason).toMatch(/for sale/);
-    expect(analyze).not.toHaveBeenCalled();
   });
 
   test('casino takeover → zombie naming the spam', async () => {
@@ -87,7 +78,7 @@ describe('detectZombie: known cases (task 6.1)', () => {
   });
 });
 
-describe('detectZombie: uncertain cases (stage 2)', () => {
+describe('detectZombie: uncertain cases ', () => {
   // Keeps the first few sentences of the article, buried under new marketing
   // text: similarity ~0.26, between the quick-check thresholds (0.1 and 0.5)
   const original = extractMainContent(html('research-archived.html'), URL_);
@@ -101,39 +92,9 @@ describe('detectZombie: uncertain cases (stage 2)', () => {
     expect(sim).toBeLessThan(0.5);
   });
 
-  test('goes to the AI and uses its verdict', async () => {
-    const analyze = vi.fn<(input: AiAnalysisInput) => Promise<AiAnalysis>>(async () => aiSays(false));
-    const report = await detectZombie(input(), deps(rewritten, { analyze }).d);
-
-    expect(analyze).toHaveBeenCalledOnce();
-    expect(report).toMatchObject({ isZombie: false, method: 'ai', reason: 'AI: same topic, rewritten' });
-    expect(analyze.mock.calls[0]![0]).toMatchObject({ url: URL_, archivedDate: SNAPSHOT.timestamp });
-  });
-
-  test('AI failure falls back to a cautious heuristic verdict', async () => {
-    const analyze = vi.fn(async () => {
-      throw new Error('down');
-    });
-    const report = await detectZombie(input(), deps(rewritten, { analyze }).d);
-    expect(report.method).toBe('heuristic');
-    expect(report.confidence).toBe(0.55);
-  });
-
-  test('no AI configured → heuristic verdict', async () => {
+  test('uncertain → cautious heuristic verdict', async () => {
     const report = await detectZombie(input(), deps(rewritten).d);
     expect(report).toMatchObject({ method: 'heuristic', confidence: 0.55 });
-  });
-
-  test('the AI budget is shared and stops AI calls when used up', async () => {
-    const analyze = vi.fn(async () => aiSays(true));
-    const budget = { remaining: 1 };
-    const { d } = deps(rewritten, { analyze, aiBudget: budget });
-
-    await detectZombie(input(), d);
-    await detectZombie({ ...input(), url: `${URL_}?v=2` }, { ...d, cache: new TtlCache() });
-
-    expect(analyze).toHaveBeenCalledOnce();
-    expect(budget.remaining).toBe(0);
   });
 });
 

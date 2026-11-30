@@ -27,9 +27,9 @@ Necrolink was built spec-first using Kiro's structured specification format. Eac
 ### Zombie Detection (`zombie-detection/`)
 **Purpose**: Compare archived and current page content to detect "zombie links" — URLs that still load but show different content.
 
-- `requirements.md`: Fetch both archived and current versions, extract main content, compare using text similarity and AI when needed, explain changes clearly
-- `design.md`: Text extraction from HTML, TF-IDF similarity scoring, Kiro API fallback for edge cases, confidence scoring
-- `tasks.md`: 6 tasks covering HTML content extraction, similarity algorithms, Kiro API integration, caching strategy
+- `requirements.md`: Fetch both archived and current versions, extract main content, compare using text similarity, explain changes clearly
+- `design.md`: Text extraction from HTML, TF-IDF similarity scoring, confidence scoring (a Kiro API stage for unclear cases was later removed)
+- `tasks.md`: 6 tasks covering HTML content extraction, similarity algorithms, Kiro API integration, caching strategy (the Kiro API task was later removed)
 
 **Status**: ✅ Complete
 

@@ -16,7 +16,7 @@ Drop in a PDF, document, web page, or Markdown file. Necrolink checks every link
 
 - **👻 Ghosts (dead links)**: Returns 404 or domain is gone. Necrolink replaces these with archived snapshots from the Internet Archive.
 - **🪦 Lost souls (unrecoverable)**: Dead, and the Internet Archive has no copy. Necrolink lists these separately so you know to find another source.
-- **🧟 Zombies (changed content)**: The link loads, but the content has changed or the domain was hijacked. AI compares the archived and current versions to detect drift.
+- **🧟 Zombies (changed content)**: The link loads, but the content has changed or the domain was hijacked. Necrolink compares the archived and current text to detect drift.
 - **🕯️ Living (healthy links)**: Nothing to fix.
 
 You get back a fixed document with dead links replaced by archive URLs and zombie links flagged with explanations.
@@ -26,10 +26,10 @@ You get back a fixed document with dead links replaced by archive URLs and zombi
 1. **Extract** (`POST /api/extract`): every link in the PDF, Markdown or HTML, with its anchor text, page or line, and the citation date found next to it ("Retrieved June 15, 2005", "(2023)").
 2. **Check** (`POST /api/check`): each link is fetched (HEAD, then GET), results stream to the page as they arrive.
 3. **Resurrect**: for dead links, the Wayback Machine capture closest to the citation date. No capture means a 🪦 lost soul, never a fake fix.
-4. **Unmask zombies**: links that redirect elsewhere, to a login page or to the homepage get their archived and current text compared. Parked and for-sale domains, spam takeovers and topic changes are caught by text comparison; unclear cases go to the Kiro API when configured.
+4. **Unmask zombies**: links that redirect elsewhere, to a login page or to the homepage get their archived and current text compared. Parked and for-sale domains, spam takeovers and topic changes are caught by text comparison; unclear cases get a cautious verdict. No AI API or key is needed.
 5. **Export** (`POST /api/export`): the document with ghosts swapped for archive links and zombies and lost souls footnoted. Only the links you tick are changed; everything else stays byte-for-byte identical. PDFs get a resurrection report.
 
-**Safe by design:** private and cloud-metadata addresses are never fetched (SSRF protection, checked on every redirect), uploaded PDFs are parsed with eval disabled, page text sent to the AI is fenced against prompt injection, exported notes are escaped, and requests to the Internet Archive are paced so it never blocks the server.
+**Safe by design:** private and cloud-metadata addresses are never fetched (SSRF protection, checked on every redirect), uploaded PDFs are parsed with eval disabled, exported notes are escaped, and requests to the Internet Archive are paced so it never blocks the server.
 
 ## 🎯 Current Status
 
@@ -68,7 +68,6 @@ Copy `.env.example` to `.env.local`:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `KIRO_API_KEY`, `KIRO_API_BASE_URL`, `KIRO_MODEL` | unset | AI comparison for unclear zombie cases. Without them, text comparison decides. |
 | `WAYBACK_MAX_PER_MINUTE`, `WAYBACK_BURST` | 12, 5 | Pace requests to the Internet Archive, which blocks clients that go faster. |
 
 Live tests against the real Wayback Machine: `NETWORK_TESTS=1 npx vitest run tests/network`.
@@ -81,7 +80,7 @@ Live tests against the real Wayback Machine: `NETWORK_TESTS=1 npx vitest run tes
 - [x] Link extraction from PDF, Markdown, and web pages (`POST /api/extract`)
 - [x] Link health checker (ghost/lost soul/zombie/living classification, `POST /api/check`)
 - [x] Internet Archive Wayback Machine integration
-- [x] AI-powered zombie detection
+- [x] Zombie detection by text comparison
 - [x] Graveyard results interface (live streaming, selective fixing, preview)
 - [x] Export fixed documents (`POST /api/export`)
 - [x] Download every document checked in a visit as one zip, with a summary report
@@ -97,9 +96,8 @@ Live tests against the real Wayback Machine: `NETWORK_TESTS=1 npx vitest run tes
 
 - **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4, framer-motion, three.js (3D graveyard)
 - **Backend**: Node.js API routes
-- **AI**: Kiro API (zombie detection)
 - **APIs**: Internet Archive Wayback Machine CDX API
-- **Deployment**: any Node.js host (Vercel-compatible)
+- **Deployment**: Vercel
 - **Testing**: Vitest with fast-check property-based testing
 - **Development**: Kiro IDE (specs, steering, hooks, MCP)
 

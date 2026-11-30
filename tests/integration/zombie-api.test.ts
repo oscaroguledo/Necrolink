@@ -72,16 +72,11 @@ describe('POST /api/zombie', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data).toEqual(mockReport);
-    expect(detectZombie).toHaveBeenCalledWith(
-      {
-        url: body.url,
-        finalUrl: body.finalUrl,
-        suspicionReason: body.suspicionReason,
-      },
-      expect.objectContaining({
-        aiBudget: { remaining: 1 },
-      })
-    );
+    expect(detectZombie).toHaveBeenCalledWith({
+      url: body.url,
+      finalUrl: body.finalUrl,
+      suspicionReason: body.suspicionReason,
+    });
   });
 
   test('valid request with archived snapshot', async () => {
@@ -124,8 +119,7 @@ describe('POST /api/zombie', () => {
     expect(detectZombie).toHaveBeenCalledWith(
       expect.objectContaining({
         archived,
-      }),
-      expect.anything()
+      })
     );
   });
 

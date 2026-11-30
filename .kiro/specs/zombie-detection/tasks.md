@@ -1,4 +1,4 @@
-# Zombie Detection (AI-Powered Content Comparison): Implementation Tasks
+# Zombie Detection (Content Comparison): Implementation Tasks
 
 **Status**: Implemented; open items noted below  
 **Created**: 2026-11-12  
@@ -53,31 +53,8 @@
   - Completely different strings have similarity ~0
   - Symmetry: sim(a,b) === sim(b,a)
 
-### Phase 3: AI Integration
-- [x] **Task 3.1**: Set up Kiro API client
-  - _Tested with a mocked fetch; a live call needs `KIRO_API_KEY` and `KIRO_API_BASE_URL`._
-  - Small fetch wrapper (no SDK needed)
-  - Configure KIRO_API_KEY and KIRO_API_BASE_URL
-  - Test basic completion
-
-- [x] **Task 3.2**: Implement zombie detection prompt
-  - Craft clear prompt with examples
-  - Truncate content to 2000 chars
-  - Request structured JSON response
-  - Handle parsing errors
-
-- [x] **Task 3.3**: Implement `analyzeWithAI()`
-  - _Retries once on 429 or 5xx._
-  - Call the Kiro API
-  - Parse JSON response
-  - Handle API errors
-  - Retry on rate limit (with backoff)
-
-- [ ] **Task 3.4**: Cost optimization — _Partial: token usage is logged per call (`zombie.ai`) and AI calls are capped (50 per /api/check request, 1 per /api/zombie request). No monthly estimate or budget alert yet._
-  - [x] Track API calls per session
-  - [x] Log token usage
-  - [ ] Estimate monthly cost
-  - [ ] Set budget alerts
+### Phase 3: AI Integration (removed)
+_Tasks 3.1–3.4 (Kiro API client, prompt, `analyzeWithAI()`, cost tracking) were built, then removed on 2026-11-29: the app no longer calls an AI API, so it needs no key and costs nothing to run. Uncertain cases get a cautious heuristic verdict (design.md, Stage 2)._
 
 ### Phase 4: End-to-End Zombie Detection
 - [x] **Task 4.1**: Implement `detectZombie()`
@@ -85,7 +62,7 @@
   - Fetch current page
   - Extract content from both
   - Run quick check
-  - Run AI analysis if needed
+  - Give uncertain cases a cautious verdict
   - Return zombie report
 
 - [ ] **Task 4.2**: Add caching — _Partial: reports are cached 24h, keyed by URL, final URL and snapshot (not a content hash). No user invalidation yet._
@@ -96,7 +73,6 @@
 - [x] **Task 4.3**: Error handling
   - Handle Wayback fetch failures
   - Handle current page fetch failures
-  - Handle AI API errors
   - Return error status with details
 
 ### Phase 5: API Endpoint
@@ -110,8 +86,8 @@
   - Update link status based on result
   - Stream zombie results back
 
-- [ ] **Task 5.3**: Rate limiting — _Partial: /api/zombie allows 20 requests a minute per IP and returns 429 with Retry-After. /api/check caps AI calls per request, not per IP; no queue._
-  - [ ] Limit AI calls per IP
+- [ ] **Task 5.3**: Rate limiting — _Partial: /api/zombie allows 20 requests a minute per IP and returns 429 with Retry-After. /api/check has no per-IP limit, and there is no queue._
+  - [x] Limit /api/zombie calls per IP
   - [ ] Queue requests if needed
   - [x] Return 429 if over limit
 
@@ -129,11 +105,7 @@
   - Test with archived vs. current
   - Verify confidence scores
 
-- [ ] **Task 6.3**: Test AI prompt quality — _Partial: the prompt and reply parsing are tested with mocked replies (tests/unit/zombie-ai.test.ts). No live run on a labelled set yet; it needs a Kiro API key._
-  - [ ] Does it catch obvious zombies?
-  - [ ] Does it avoid false positives?
-  - [ ] Are explanations clear?
-  - [ ] Iterate on prompt if needed
+- _Task 6.3 (AI prompt quality) was removed with the AI stage on 2026-11-29._
 
 ### Phase 7: UI Integration
 - [x] **Task 7.1**: Display zombie report
@@ -160,11 +132,5 @@
 1. Minor update: typo fixes, small edits
 2. Redesign: same content, new template
 3. Expansion: added sections, original content intact
-
-**Test Prompt Quality**:
-- Run 100 known cases through AI
-- Measure accuracy, false positives, false negatives
-- Iterate on prompt wording
-- A/B test different prompt formats
 
 ---

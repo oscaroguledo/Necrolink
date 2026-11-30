@@ -17,7 +17,7 @@ import { classify, type Classification } from './classify';
 import { isOnline as defaultIsOnline } from './connectivity';
 import { findArchivedSnapshot, WaybackError } from '@/lib/wayback/cdx';
 import { TtlCache, CACHE_TTL_MS } from '@/lib/wayback/cache';
-import { detectZombie, type ZombieInput, type AiBudget } from '@/lib/zombie/detector';
+import { detectZombie, type ZombieInput } from '@/lib/zombie/detector';
 import type { ZombieReport } from '@/types/link';
 
 export interface LinkToCheck {
@@ -33,8 +33,6 @@ export interface CheckDeps {
   healthCache?: TtlCache<{ fetch: FetchResult; classification: Classification }>;
   /** Content comparison for suspicious links; null keeps them tentative. */
   detectZombie?: ((input: ZombieInput, signal?: AbortSignal) => Promise<ZombieReport>) | null;
-  /** AI calls left for this request (shared across its links). */
-  aiBudget?: AiBudget;
   /** Is this server online? Checked before blaming a link for a network failure. */
   isOnline?: () => Promise<boolean>;
   now?: () => Date;
@@ -105,7 +103,7 @@ export async function checkLink(
         const archived = await findSnapshot(link.url, link.citationDate).catch(() => null);
         const detect =
           deps.detectZombie === undefined
-            ? (input: ZombieInput, s?: AbortSignal) => detectZombie(input, { aiBudget: deps.aiBudget, signal: s })
+            ? (input: ZombieInput, s?: AbortSignal) => detectZombie(input, { signal: s })
             : deps.detectZombie;
         const report = detect
           ? await detect(

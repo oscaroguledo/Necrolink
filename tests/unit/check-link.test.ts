@@ -153,7 +153,7 @@ describe('checkLink', () => {
       finalUrl: 'https://new-home.example.org/paper',
       redirects: ['https://new-home.example.org/paper'],
     };
-    const report = (isZombie: boolean, method: 'heuristic' | 'ai' | 'unverified' = 'heuristic') => ({
+    const report = (isZombie: boolean, method: 'heuristic' | 'unverified' = 'heuristic') => ({
       isZombie,
       confidence: 0.9,
       method,

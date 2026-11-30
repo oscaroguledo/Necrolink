@@ -33,7 +33,7 @@ The quoted paragraphs are drafts for the write-up. Keep only what matches what y
 **What we created** (each folder holds `requirements.md`, `design.md` and `tasks.md`):
 - `.kiro/specs/link-extraction/` - Parsing PDFs, Markdown, HTML
 - `.kiro/specs/link-checking/` - Ghost/lost soul/zombie/living classification
-- `.kiro/specs/zombie-detection/` - AI-powered content comparison
+- `.kiro/specs/zombie-detection/` - Content comparison
 - `.kiro/specs/document-export/` - Reconstructing fixed documents
 
 **How it helps**:
@@ -154,8 +154,7 @@ Necrolink resurrects dead links from the Internet Archive, flags zombies (links 
 ### Section 4: Hosting
 The rules ask for a URL to the working app, not a particular host, and there is no AWS requirement. It runs on Vercel (Amplify documents Next.js only up to 15; see [QUICKSTART.md](QUICKSTART.md#deployment)). Add the live URL once deployed:
 - Results stream to the page as each link is checked
-- It stays up until Jan 29, 2027, 1:00 PM Pacific, and works without the Kiro API (zombie detection falls back to heuristics)
-- The Kiro API key is kept in the host's settings, not in the repository
+- It stays up until Jan 29, 2027, 1:00 PM Pacific, and uses no paid API or keys (zombie detection compares page text locally)
 - Logs are one JSON line per event, without filenames or cited URLs
 
 ### Section 5: Innovation
@@ -208,8 +207,7 @@ The demo document (**Try the demo document** button) has 7 real links, each run 
 - [ ] Category chosen (Resurrection or Costume Contest)
 - [ ] Blog post published on a third-party platform, saying it was written for the Kiroween 2026 hackathon
 - [ ] Social post that starts with #KiroweenHackathon26, written in your own words (judged on original thoughts vs AI writing), URL added to the submission
-- [ ] Working app URL in the submission, free and open to judges until the Judging Period ends (Jan 29, 2027, 1:00 PM Pacific). It must work without the Kiro API: redeemed Kiro credits expire Dec 31, 2026
-- [ ] Kiro credits requested by Dec 1, 2026, 12:00 PM Pacific (if wanted) and redeemed by Dec 4
+- [ ] Working app URL in the submission, free and open to judges until the Judging Period ends (Jan 29, 2027, 1:00 PM Pacific). It must work without the Kiro API, which it does: the app uses no AI API.
 - [ ] Any pre-existing code, and any work done with tools other than Kiro, disclosed in the submission
 - [ ] Video checked for third-party trademarks (the demo shows GeoCities, Yahoo, AltaVista, Google Reader); ask the Hackathon Manager in writing before the deadline if unsure
 

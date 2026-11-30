@@ -24,8 +24,6 @@ run through the real checker and gives the same result every time:
    Archive is limiting requests", wait 5–10 minutes. Check it is reachable:
    `curl -s -o /dev/null -w "%{http_code}\n" "https://web.archive.org/cdx/search/cdx?url=example.com&limit=1"` → `200`.
 4. Record the browser at about 1280×800, zoomed to 110% so text is legible.
-5. Optional: set `KIRO_API_KEY` and `KIRO_API_BASE_URL` to show AI analysis
-   ("compared by AI" on a zombie card). The demo works without them.
 
 ## Script
 
