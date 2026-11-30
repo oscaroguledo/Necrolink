@@ -126,6 +126,21 @@ describe('exportBatch', () => {
     expect(strFromU8(entries['a.necrolink-2.md']!)).toBe('fixed other');
   });
 
+  test('never overwrites the summary or a renamed file', async () => {
+    const names = ['necrolink-summary.md', 'a.md', 'a.md', 'a-2.md'];
+    let i = 0;
+    const exportAs = async (): Promise<ExportedFile> => {
+      const text = `file ${i}`;
+      return { filename: names[i++]!, text, blob: new Blob([text]) };
+    };
+    const docs = names.map((_, n) => scanned(`doc${n}.md`));
+    const entries = unzipSync(new Uint8Array(await (await exportBatch(docs, NOW, exportAs)).blob.arrayBuffer()));
+
+    expect(Object.keys(entries).sort()).toEqual(['a-2-2.md', 'a-2.md', 'a.md', 'necrolink-summary-2.md', 'necrolink-summary.md']);
+    expect(strFromU8(entries['necrolink-summary.md']!)).toContain('# 👻 Necrolink batch export');
+    expect(strFromU8(entries['a-2-2.md']!)).toBe('file 3');
+  });
+
   test('the summary escapes table characters and shows a dash for missing stats', () => {
     const summary = batchSummary([{ source: 'a|b.md', file: { filename: 'a_b.necrolink.md', text: '', blob: new Blob([]) } }], NOW);
     expect(summary).toContain('Exported on 2026-11-29: 1 document.');
