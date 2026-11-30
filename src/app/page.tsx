@@ -3,19 +3,21 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGraveyard } from '@/contexts/GraveyardContext';
-import { extractDocument, ApiError } from '@/lib/client/api';
+import { extractDocument, exportBatch, saveFile, ApiError } from '@/lib/client/api';
 import { DEMO_DOCUMENT, DEMO_FILENAME } from '@/lib/client/demo';
 import { MotionConfig } from 'framer-motion';
 import { UploadZone } from '@/components/UploadZone';
+import { KeptDocuments } from '@/components/KeptDocuments';
 import { SlimeDrips } from '@/components/effects/SlimeDrips';
 import { Tilt } from '@/components/effects/Tilt';
 import { STATUS } from '@/components/status';
 
 export default function UploadPage() {
   const router = useRouter();
-  const { setFile, setExtractionResult, setIsExtracting, setError } = useGraveyard();
+  const { setFile, setExtractionResult, setIsExtracting, setError, scannedDocuments, forgetAllScanned } = useGraveyard();
   const [localError, setLocalError] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const handleFile = async (file: File) => {
     setExtracting(true);
@@ -44,6 +46,18 @@ export default function UploadPage() {
     } finally {
       setExtracting(false);
       setIsExtracting(false);
+    }
+  };
+
+  const downloadKept = async () => {
+    setDownloading(true);
+    setLocalError(null);
+    try {
+      saveFile(await exportBatch(Array.from(scannedDocuments.values())));
+    } catch (e) {
+      setLocalError(e instanceof ApiError ? e.message : 'The export failed. Please try again.');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -134,6 +148,15 @@ export default function UploadPage() {
               onDemo={handleDemo}
               disabled={extracting}
             />
+
+            {scannedDocuments.size > 0 && (
+              <KeptDocuments
+                documents={Array.from(scannedDocuments.values())}
+                busy={downloading}
+                onDownload={downloadKept}
+                onForget={forgetAllScanned}
+              />
+            )}
             
             <ul
               className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 text-sm [perspective:1000px] sm:mt-14 sm:gap-4 lg:grid-cols-4"

@@ -108,7 +108,7 @@
   - Close stream when done
 
 - [x] **Task 5.3**: Client-side EventSource (with the results UI; note `EventSource` cannot POST, so read the stream with `fetch()` + `getReader()`)
-  - _src/lib/client/stream-check-results.ts reads the stream with fetch() + getReader(); the graveyard updates as each result arrives (NecrolinkApp.tsx)._
+  - _src/lib/client/stream-check-results.ts reads the stream with fetch() + getReader(); the graveyard updates as each result arrives (useCheckStream in src/app/graveyard/page.tsx)._
   - Connect to SSE endpoint
   - Parse incoming results
   - Update UI incrementally

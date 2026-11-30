@@ -10,7 +10,7 @@ import { LinkList } from '@/components/graveyard/LinkList';
 import { ScanProgress } from '@/components/ScanProgress';
 import { ExportBar } from '@/components/ExportBar';
 import { STATUS_ORDER, type ResultStatus } from '@/components/status';
-import { exportDocument, exportBatch, saveFile, ApiError, type ClientLink, type ClientResult } from '@/lib/client/api';
+import { exportDocument, exportBatch, saveFile, ApiError, type ClientLink, type ClientResult, type ScannedDocument } from '@/lib/client/api';
 
 export default function GraveyardPage() {
   const router = useRouter();
@@ -139,18 +139,7 @@ export default function GraveyardPage() {
         // Save current document first
         saveScannedDocument();
         
-        // Build array including current document
-        const current = {
-          doc: extractionResult,
-          content,
-          results: checkResults,
-          selected,
-        };
-        const all = scannedDocuments.has(extractionResult.filename)
-          ? Array.from(scannedDocuments.values())
-          : [...Array.from(scannedDocuments.values()), current];
-        
-        const file = await exportBatch(all);
+        const file = await exportBatch(batchDocuments());
         saveFile(file);
       } else {
         const file = await exportDocument(
@@ -179,6 +168,16 @@ export default function GraveyardPage() {
     }
   };
   
+  // Kept documents plus this one; checking a filename again replaces its older copy
+  const batchDocuments = (): ScannedDocument[] => {
+    const kept = Array.from(scannedDocuments.values()).filter(
+      (d) => d.doc.filename !== extractionResult?.filename
+    );
+    return extractionResult && checkResults.length > 0
+      ? [...kept, { doc: extractionResult, content, results: checkResults, selected }]
+      : kept;
+  };
+
   const handleReset = () => {
     // Save current document before resetting
     if (checkResults.length > 0) {
@@ -192,8 +191,7 @@ export default function GraveyardPage() {
   
   const fixCount = Array.from(selected).length;
   const isDone = !isStreaming && checkResults.length > 0;
-  // Count total documents: scanned + current if checked
-  const batchCount = scannedDocuments.size + (checkResults.length > 0 ? 1 : 0);
+  const batchCount = batchDocuments().length;
   
   return (
     <main className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-[clamp(7rem,24vh,15rem)] pt-8 sm:px-6 sm:pt-12 lg:px-8">
