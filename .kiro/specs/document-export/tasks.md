@@ -1,6 +1,6 @@
 # Document Reconstruction and Export: Implementation Tasks
 
-**Status**: Draft  
+**Status**: Implemented  
 **Created**: 2026-11-12  
 **Owner**: Core Team
 
@@ -41,7 +41,8 @@
   - Replace ghost links
   - Add zombie footnotes
 
-- [ ] **Task 2.2**: Add CSS styling
+- [x] **Task 2.2**: Add CSS styling
+  - _`EXPORT_CSS` in html.ts: colours per mark, notes box, narrow screens and dark mode._
   - Style resurrected links (different color)
   - Style zombie warnings
   - Style footnotes section
@@ -78,7 +79,8 @@
   - Set correct Content-Type
   - Set download filename
 
-- [ ] **Task 4.3**: Add selective fixing
+- [x] **Task 4.3**: Add selective fixing
+  - _The client sends results only for the links left ticked; the API returns what it changed in the `X-Necrolink-Stats` header._
   - Accept array of link IDs to fix
   - Build replacement map for selected only
   - Return summary of what was fixed
@@ -108,22 +110,26 @@
   - No links missed
   - No incorrect replacements
 
-- [ ] **Task 6.3**: Test idempotence
+- [x] **Task 6.3**: Test idempotence
+  - _Exporting an export again replaces the old footer, notes and markers instead of stacking them (property tests in tests/property/export.test.ts)._
   - Running export twice produces same result
   - (Except footer duplication - need to handle)
 
 ### Phase 7: UI Integration
-- [ ] **Task 7.1**: Download button
+- [x] **Task 7.1**: Download button
+  - _The output keeps the input format (Markdown stays Markdown, HTML stays HTML; PDFs get a report), so there is no format selector._
   - "Download Fixed Document" button
   - Show format selector (MD/HTML)
   - Trigger download
 
-- [ ] **Task 7.2**: Preview before download
+- [x] **Task 7.2**: Preview before download
+  - _The preview shows the full fixed file rather than a diff; links are deselected in the graveyard._
   - Show diff view
   - Highlight changes
   - Allow deselecting links
 
-- [ ] **Task 7.3**: Batch export
+- [x] **Task 7.3**: Batch export
+  - _"Download all (.zip)": every document checked in the visit, plus necrolink-summary.md._
   - Export multiple documents as zip
   - Include summary report
 
@@ -138,11 +144,11 @@
 4. Document with no fixes needed
 5. Document where all links are dead
 
-**Manual Testing Checklist**:
+**Manual Testing Checklist** (items marked * are also checked by automated tests):
 - [ ] Download opens in text editor
 - [ ] Links are clickable in viewer
-- [ ] Footnotes are numbered correctly
-- [ ] Footer appears at bottom
+- [x] Footnotes are numbered correctly *
+- [x] Footer appears at bottom *
 - [ ] Visual indicators show up
-- [ ] No content lost
-- [ ] Formatting preserved
+- [x] No content lost *
+- [x] Formatting preserved *

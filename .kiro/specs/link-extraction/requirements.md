@@ -1,6 +1,6 @@
 # Link Extraction from Documents: Requirements
 
-**Status**: Draft  
+**Status**: Implemented  
 **Created**: 2026-11-12  
 **Owner**: Core Team
 

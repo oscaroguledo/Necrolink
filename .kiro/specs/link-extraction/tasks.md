@@ -1,6 +1,6 @@
 # Link Extraction from Documents: Implementation Tasks
 
-**Status**: Draft  
+**Status**: Implemented  
 **Created**: 2026-11-12  
 **Owner**: Core Team
 

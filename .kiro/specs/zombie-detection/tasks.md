@@ -1,6 +1,6 @@
 # Zombie Detection (AI-Powered Content Comparison): Implementation Tasks
 
-**Status**: Draft  
+**Status**: Implemented; open items noted below  
 **Created**: 2026-11-12  
 **Owner**: Core Team
 
@@ -9,72 +9,79 @@
 ## Tasks
 
 ### Phase 1: Content Extraction
-- [ ] **Task 1.1**: Set up Readability + jsdom
+- [x] **Task 1.1**: Set up Readability + jsdom
   - Install dependencies
   - Test basic extraction
   - Handle extraction failures
 
-- [ ] **Task 1.2**: Implement `extractMainContent()`
+- [x] **Task 1.2**: Implement `extractMainContent()`
   - Parse HTML with jsdom
   - Run Readability algorithm
   - Fallback to body text if needed
   - Return title and content
 
-- [ ] **Task 1.3**: Implement Wayback toolbar removal
+- [x] **Task 1.3**: Implement Wayback toolbar removal
+  - _Done differently: archived pages are fetched with the `id_` raw URL, so the toolbar is never in the HTML (`rawArchiveUrl()` in detector.ts)._
   - Strip Wayback injected scripts
   - Remove toolbar HTML
   - Test with real Wayback URLs
 
-- [ ] **Task 1.4**: Unit tests for extraction
+- [x] **Task 1.4**: Unit tests for extraction
   - Test with article page
   - Test with page that has ads/nav
   - Test with complex nested HTML
   - Test extraction failure fallback
 
 ### Phase 2: Quick Similarity Check
-- [ ] **Task 2.1**: Implement string similarity function
+- [x] **Task 2.1**: Implement string similarity function
+  - _Jaccard on titles, cosine on word frequencies for page text (similarity.ts)._
   - Jaccard index on word sets
   - Or: Levenshtein distance
   - Or: Simple word overlap
   - Choose simplest that works
 
-- [ ] **Task 2.2**: Implement `quickSimilarityCheck()`
+- [x] **Task 2.2**: Implement `quickSimilarityCheck()`
+  - _Stage 1 heuristics in detector.ts: parked page, redirect domain, title and text similarity._
   - Compare domains
   - Compare titles
   - Return confidence score
   - Short-circuit on obvious cases
 
-- [ ] **Task 2.3**: Property-based tests
+- [x] **Task 2.3**: Property-based tests
+  - _In tests/unit/zombie-content.test.ts and tests/unit/similarity.test.ts._
   - Identical strings have similarity 1.0
   - Completely different strings have similarity ~0
   - Symmetry: sim(a,b) === sim(b,a)
 
 ### Phase 3: AI Integration
-- [ ] **Task 3.1**: Set up Kiro API client
+- [x] **Task 3.1**: Set up Kiro API client
+  - _Tested with a mocked fetch; a live call needs `KIRO_API_KEY` and `KIRO_API_BASE_URL`._
   - Small fetch wrapper (no SDK needed)
   - Configure KIRO_API_KEY and KIRO_API_BASE_URL
   - Test basic completion
 
-- [ ] **Task 3.2**: Implement zombie detection prompt
+- [x] **Task 3.2**: Implement zombie detection prompt
   - Craft clear prompt with examples
   - Truncate content to 2000 chars
   - Request structured JSON response
   - Handle parsing errors
 
-- [ ] **Task 3.3**: Implement `analyzeWithAI()`
+- [x] **Task 3.3**: Implement `analyzeWithAI()`
+  - _Retries once on 429 or 5xx._
   - Call the Kiro API
   - Parse JSON response
   - Handle API errors
   - Retry on rate limit (with backoff)
 
 - [ ] **Task 3.4**: Cost optimization
+  - _Partial: token usage is logged per call (`zombie.ai`) and AI calls are capped (50 per /api/check request, 1 per /api/zombie request). No monthly estimate or budget alert yet._
   - Track API calls per session
   - Log token usage
   - Estimate monthly cost
   - Set budget alerts
 
 ### Phase 4: End-to-End Zombie Detection
-- [ ] **Task 4.1**: Implement `detectZombie()`
+- [x] **Task 4.1**: Implement `detectZombie()`
   - Fetch archived page
   - Fetch current page
   - Extract content from both
@@ -83,58 +90,64 @@
   - Return zombie report
 
 - [ ] **Task 4.2**: Add caching
+  - _Partial: reports are cached 24h, keyed by URL, final URL and snapshot (not a content hash). No user invalidation yet._
   - Cache zombie results for 24h
   - Key by URL + content hash
   - Invalidate on user request
 
-- [ ] **Task 4.3**: Error handling
+- [x] **Task 4.3**: Error handling
   - Handle Wayback fetch failures
   - Handle current page fetch failures
   - Handle AI API errors
   - Return error status with details
 
 ### Phase 5: API Endpoint
-- [ ] **Task 5.1**: Create `/api/zombie` route
+- [x] **Task 5.1**: Create `/api/zombie` route
   - Accept suspicious link
   - Run zombie detection
   - Return analysis result
 
-- [ ] **Task 5.2**: Integrate with check endpoint
+- [x] **Task 5.2**: Integrate with check endpoint
   - Call zombie detection for suspicious links
   - Update link status based on result
   - Stream zombie results back
 
 - [ ] **Task 5.3**: Rate limiting
+  - _Partial: /api/zombie allows 20 requests a minute per IP and returns 429 with Retry-After. /api/check caps AI calls per request, not per IP; no queue._
   - Limit AI calls per IP
   - Queue requests if needed
   - Return 429 if over limit
 
 ### Phase 6: Testing
-- [ ] **Task 6.1**: Create test fixtures
+- [x] **Task 6.1**: Create test fixtures
   - Known zombie: domain takeover
   - Known zombie: topic change
   - Known living: minor update
   - Known living: redesign
 
-- [ ] **Task 6.2**: Integration tests
+- [x] **Task 6.2**: Integration tests
+  - _Run on the fixtures with a fake network, not against live sites._
   - Test with real zombie case
   - Test with real living case
   - Test with archived vs. current
   - Verify confidence scores
 
 - [ ] **Task 6.3**: Test AI prompt quality
+  - _Open: needs a live Kiro API key and a labelled set of cases._
   - Does it catch obvious zombies?
   - Does it avoid false positives?
   - Are explanations clear?
   - Iterate on prompt if needed
 
 ### Phase 7: UI Integration
-- [ ] **Task 7.1**: Display zombie report
+- [x] **Task 7.1**: Display zombie report
+  - _The card shows the reason, the then/now titles, confidence and links to the cited and current pages. Changed titles are shown instead of highlighted sections._
   - Show reason in graveyard
   - Highlight changed sections
   - Link to both versions
 
 - [ ] **Task 7.2**: Allow user override
+  - _Open: unticking a zombie in the graveyard keeps it unchanged in the export, but there are no "mark as living/zombie" buttons._
   - "Mark as living" button
   - "Mark as zombie" button
   - Update cached result

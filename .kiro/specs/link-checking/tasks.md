@@ -1,6 +1,6 @@
 # Link Health Checking (Ghost/Lost Soul/Zombie/Living): Implementation Tasks
 
-**Status**: Draft  
+**Status**: Implemented  
 **Created**: 2026-11-12  
 **Owner**: Core Team
 
@@ -107,7 +107,8 @@
   - Handle errors gracefully
   - Close stream when done
 
-- [ ] **Task 5.3**: Client-side EventSource (with the results UI; note `EventSource` cannot POST, so read the stream with `fetch()` + `getReader()`)
+- [x] **Task 5.3**: Client-side EventSource (with the results UI; note `EventSource` cannot POST, so read the stream with `fetch()` + `getReader()`)
+  - _src/lib/client/stream-check-results.ts reads the stream with fetch() + getReader(); the graveyard updates as each result arrives (NecrolinkApp.tsx)._
   - Connect to SSE endpoint
   - Parse incoming results
   - Update UI incrementally
@@ -125,7 +126,8 @@
   - Return partial results
   - Clear error messages for users
 
-- [ ] **Task 6.3**: Monitoring metrics (partial: `check.finished` logs counts per status and duration; percentiles, Wayback latency and cache hit rate not yet)
+- [x] **Task 6.3**: Monitoring metrics
+  - _Percentiles (p50/p95/p99) and status counts are in the `done` event and the `check.finished` log; Wayback latency is `latencyMs` on each `wayback.query` log; cache hit rates are in the `cache.stats` log._
   - Track check duration percentiles
   - Track ghost/lost/zombie/living ratio
   - Track Wayback API latency
