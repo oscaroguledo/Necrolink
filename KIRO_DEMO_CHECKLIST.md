@@ -50,7 +50,8 @@ The quoted paragraphs are drafts for the write-up. Keep only what matches what y
 **Purpose**: Run commands or prompts automatically on file events.
 
 **What we created** (`.kiro/hooks/`):
-- `test-on-save.json` - After Kiro edits a `.ts` or `.tsx` file, runs the tests affected by uncommitted changes
+- `test-on-save.json` - When a `.ts` or `.tsx` file under `src/` changes, runs the tests affected by uncommitted changes
+- `lint-on-save.json` - When a `.ts` or `.tsx` file under `src/` changes, runs ESLint on `src` and fails on any warning
 - `verify-after-task.json` - After each spec task, type-checks, lints and runs the whole suite
 - `update-readme-on-spec-change.json` - Agent prompt to sync the README when specs change
 
@@ -60,7 +61,7 @@ The quoted paragraphs are drafts for the write-up. Keep only what matches what y
 - Documentation stays in sync automatically
 
 **For the write-up**:
-> "The test-on-save hook gave instant feedback during development. The verify-after-task hook runs the full suite after every spec task, so a task can't pass by breaking something it didn't touch. The README-sync hook kept the documentation in step with the specs."
+> "The test-on-save and lint-on-save hooks gave instant feedback during development. The verify-after-task hook runs the full suite after every spec task, so a task can't pass by breaking something it didn't touch. The README-sync hook kept the documentation in step with the specs."
 
 ### 4. Custom MCP Server ✅ (The Star Feature)
 
@@ -135,6 +136,7 @@ Necrolink resurrects dead links from the Internet Archive, flags zombies (links 
 
 #### 3.3 Hooks Automated the Tedious
 - Test-on-save provided instant feedback
+- Lint-on-save caught lint warnings as soon as a file changed
 - Verify-after-task kept every spec task from breaking earlier work
 - README stayed in sync automatically
 

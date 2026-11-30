@@ -9,7 +9,7 @@
 - [x] Set up Next.js + TypeScript (tests moved from Jest to Vitest)
 - [x] Create steering documents (product, technical, API, working with existing code)
 - [x] Write first spec (link extraction)
-- [x] Configure Kiro hooks (test-on-save, README sync, verify after each spec task)
+- [x] Configure Kiro hooks (test-on-save, lint-on-save, README sync, verify after each spec task)
 - [x] Create comprehensive README
 
 ### Day 3-4: Link Extraction ✅
@@ -122,7 +122,7 @@
 ### Kiro Usage ✅
 - [x] Steering files (4)
 - [x] Specs (4, each with requirements, design and tasks)
-- [x] Hooks (3)
+- [x] Hooks (4)
 - [x] Custom MCP server (Wayback Machine)
 - [x] Property-based testing
 - [ ] Kiro CLI or Web usage documented
