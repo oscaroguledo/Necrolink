@@ -11,7 +11,6 @@ import { ScanProgress } from '@/components/ScanProgress';
 import { ExportBar } from '@/components/ExportBar';
 import { STATUS_ORDER, type ResultStatus } from '@/components/status';
 import { exportDocument, saveFile, ApiError, type ClientLink, type ClientResult } from '@/lib/client/api';
-import type { CheckResult } from '@/types/link';
 
 export default function GraveyardPage() {
   const router = useRouter();

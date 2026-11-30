@@ -1,6 +1,6 @@
 'use client';
 
-import { STATUS, StatusEmoji, type ResultStatus } from '../status';
+import { STATUS, type ResultStatus } from '../status';
 
 interface Props {
   counts: Record<ResultStatus, number>;

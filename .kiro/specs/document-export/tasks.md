@@ -111,9 +111,8 @@
   - No incorrect replacements
 
 - [x] **Task 6.3**: Test idempotence
-  - _Exporting an export again replaces the old footer, notes and markers instead of stacking them (property tests in tests/property/export.test.ts)._
+  - _Exporting an export again replaces the old footer, notes and markers instead of stacking them. Markdown: `stripOldAppendix()` detects and removes the old appendix by its footer pattern; old markers and [^necrolink-N] refs are replaced. HTML: detects by `#necrolink-footer`, removes old notes/footer/style/markers/refs and the newlines around the `<hr>`. Resurrected links (ghost marker on archive URL) stay unchanged. Property tests in tests/property/export.test.ts verify export → extract → recheck → export produces byte-for-byte identical output; tests fail when idempotence logic is disabled._
   - Running export twice produces same result
-  - (Except footer duplication - need to handle)
 
 ### Phase 7: UI Integration
 - [x] **Task 7.1**: Download button
