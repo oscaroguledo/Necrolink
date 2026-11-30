@@ -10,6 +10,9 @@ interface Props {
   onPreview: () => void;
   onClosePreview: () => void;
   onDownload: () => void;
+  /** Documents that "Download all" would zip, this one included. */
+  batchCount: number;
+  onDownloadAll: () => void;
   onReset: () => void;
 }
 
@@ -21,6 +24,8 @@ export function ExportBar({
   onPreview,
   onClosePreview,
   onDownload,
+  batchCount,
+  onDownloadAll,
   onReset,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -62,8 +67,18 @@ export function ExportBar({
               onClick={onReset}
               className="order-3 col-span-2 min-h-11 rounded-full px-4 py-2 text-sm text-mist-muted hover:text-mist sm:order-none sm:col-span-1"
             >
-              Check another document
+              Keep this, check another
             </button>
+            {batchCount > 1 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onDownloadAll}
+                className="min-h-11 rounded-full border border-status-living/60 px-4 py-2 text-sm font-semibold text-status-living hover:bg-status-living/10 disabled:opacity-50"
+              >
+                Download all {batchCount} (.zip)
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}

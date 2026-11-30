@@ -4,7 +4,8 @@
  */
 
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { checkAllLinks, exportDocument, CHECK_BATCH_SIZE, type ClientLink, type ClientResult, type ExtractedDocument } from '@/lib/client/api';
+import { unzipSync, strFromU8 } from 'fflate';
+import { batchSummary, checkAllLinks, exportBatch, exportDocument, CHECK_BATCH_SIZE, type ClientLink, type ClientResult, type ExportedFile, type ExtractedDocument, type ScannedDocument } from '@/lib/client/api';
 import { StreamError, type StreamOptions, type LinkToCheck } from '@/lib/client/stream-check-results';
 import { extractLinksFromMarkdown } from '@/lib/extractors/markdown';
 import { DEMO_DOCUMENT } from '@/lib/client/demo';
@@ -91,6 +92,44 @@ describe('exportDocument', () => {
     expect(body.results.map((r: { linkId: string }) => r.linkId)).toEqual(['link_2', 'link_3']);
     expect(body.content).toBe('# doc');
     expect(file).toMatchObject({ filename: 'paper.necrolink.md', text: 'fixed' });
+  });
+});
+
+describe('exportBatch', () => {
+  const NOW = new Date('2026-11-29T12:00:00Z');
+  const scanned = (filename: string): ScannedDocument => ({
+    doc: { documentId: filename, filename, type: 'markdown', links: [], stats: { total: 0, unique: 0, withDates: 0 } },
+    content: `# ${filename}`,
+    results: [],
+    selected: new Set(),
+  });
+  const fakeExport = vi.fn(async (doc: ExtractedDocument, content: string | undefined): Promise<ExportedFile> => {
+    const text = `fixed ${content}`;
+    const filename = doc.filename.replace(/\.md$/, '.necrolink.md');
+    return { filename, text, blob: new Blob([text]), stats: { ghosts: 2, zombies: 1, lost: 0, unchanged: 4 } };
+  });
+
+  test('zips every fixed document with a summary report', async () => {
+    const file = await exportBatch([scanned('a.md'), scanned('b.md')], NOW, fakeExport);
+    const entries = unzipSync(new Uint8Array(await file.blob.arrayBuffer()));
+
+    expect(file.filename).toBe('necrolink-2026-11-29.zip');
+    expect(Object.keys(entries).sort()).toEqual(['a.necrolink.md', 'b.necrolink.md', 'necrolink-summary.md']);
+    expect(strFromU8(entries['a.necrolink.md']!)).toBe('fixed # a.md');
+    expect(strFromU8(entries['necrolink-summary.md']!)).toContain('| b.md | b.necrolink.md | 2 | 1 | 0 | 4 |');
+  });
+
+  test('never overwrites a file when two documents export to the same name', async () => {
+    const twin = { ...scanned('a.md'), content: 'other' };
+    const entries = unzipSync(new Uint8Array(await (await exportBatch([scanned('a.md'), twin], NOW, fakeExport)).blob.arrayBuffer()));
+    expect(Object.keys(entries).sort()).toEqual(['a.necrolink-2.md', 'a.necrolink.md', 'necrolink-summary.md']);
+    expect(strFromU8(entries['a.necrolink-2.md']!)).toBe('fixed other');
+  });
+
+  test('the summary escapes table characters and shows a dash for missing stats', () => {
+    const summary = batchSummary([{ source: 'a|b.md', file: { filename: 'a_b.necrolink.md', text: '', blob: new Blob([]) } }], NOW);
+    expect(summary).toContain('Exported on 2026-11-29: 1 document.');
+    expect(summary).toContain('| a\\|b.md | a_b.necrolink.md | – | – | – | – |');
   });
 });
 

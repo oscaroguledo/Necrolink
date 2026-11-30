@@ -3,12 +3,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   checkAllLinks,
+  exportBatch,
   exportDocument,
   extractDocument,
   saveFile,
   ApiError,
   type ClientResult,
   type ExtractedDocument,
+  type ScannedDocument,
 } from '@/lib/client/api';
 import { DEMO_DOCUMENT, DEMO_FILENAME } from '@/lib/client/demo';
 import { MotionConfig } from 'framer-motion';
@@ -33,6 +35,8 @@ export function NecrolinkApp() {
   const [error, setError] = useState<string>();
   const [exporting, setExporting] = useState(false);
   const [preview, setPreview] = useState<string>();
+  // Documents checked earlier in this visit, for "Download all"
+  const [kept, setKept] = useState<ScannedDocument[]>([]);
   const abortRef = useRef<AbortController | undefined>(undefined);
 
   const counts = useMemo(() => {
@@ -92,8 +96,21 @@ export function NecrolinkApp() {
     setPhase('done');
   };
 
+  const current = (): ScannedDocument | undefined =>
+    doc && results.size > 0
+      ? { doc, content, results: [...results.values()], selected }
+      : undefined;
+
+  // The current document replaces an earlier one with the same name
+  const withCurrent = (): ScannedDocument[] => {
+    const now = current();
+    if (!now) return kept;
+    return [...kept.filter((k) => k.doc.filename !== now.doc.filename), now];
+  };
+
   const reset = () => {
     abortRef.current?.abort();
+    setKept(withCurrent());
     setPhase('idle');
     setDoc(undefined);
     setContent(undefined);
@@ -129,6 +146,22 @@ export function NecrolinkApp() {
             ? `${file.text.slice(0, 200_000)}\n\n… (preview truncated)`
             : file.text
         );
+    } catch (e) {
+      setError(
+        e instanceof ApiError
+          ? e.message
+          : 'The export failed. Please try again.'
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const downloadAll = async (documents: ScannedDocument[]) => {
+    setExporting(true);
+    setError(undefined);
+    try {
+      saveFile(await exportBatch(documents));
     } catch (e) {
       setError(
         e instanceof ApiError
@@ -193,6 +226,14 @@ export function NecrolinkApp() {
                 )
               }
             />
+            {kept.length > 0 && (
+              <KeptDocuments
+                documents={kept}
+                busy={exporting}
+                onDownload={() => downloadAll(kept)}
+                onForget={() => setKept([])}
+              />
+            )}
             <ul
               className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 text-sm [perspective:1000px] sm:mt-14 sm:gap-4 lg:grid-cols-4"
               aria-label="What Necrolink finds"
@@ -237,6 +278,8 @@ export function NecrolinkApp() {
                 onPreview={() => runExport('preview')}
                 onClosePreview={() => setPreview(undefined)}
                 onDownload={() => runExport('download')}
+                batchCount={withCurrent().length}
+                onDownloadAll={() => downloadAll(withCurrent())}
                 onReset={reset}
               />
             )}
@@ -257,6 +300,57 @@ export function NecrolinkApp() {
         </footer>
       </main>
     </MotionConfig>
+  );
+}
+
+/** Documents checked earlier, waiting to be downloaded together. */
+function KeptDocuments({
+  documents,
+  busy,
+  onDownload,
+  onForget,
+}: {
+  documents: ScannedDocument[];
+  busy: boolean;
+  onDownload: () => void;
+  onForget: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="kept-heading"
+      className="stone mx-auto mt-6 max-w-2xl rounded-xl border border-night-600 p-4 sm:p-5"
+    >
+      <h2 id="kept-heading" className="font-display text-lg text-mist">
+        <span aria-hidden="true">⚱️ </span>
+        {documents.length} checked{' '}
+        {documents.length === 1 ? 'document' : 'documents'} in the crypt
+      </h2>
+      <ul className="mt-2 space-y-1 text-sm text-mist-muted">
+        {documents.map((d) => (
+          <li key={d.doc.filename} className="truncate" title={d.doc.filename}>
+            <span aria-hidden="true">📜 </span>
+            {d.doc.filename}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onDownload}
+          className="min-h-11 rounded-full bg-status-living px-5 py-2 text-sm font-bold text-night hover:bg-emerald-200 disabled:opacity-50"
+        >
+          {busy ? 'Preparing…' : 'Download all (.zip)'}
+        </button>
+        <button
+          type="button"
+          onClick={onForget}
+          className="min-h-11 rounded-full px-4 py-2 text-sm text-mist-muted hover:text-mist"
+        >
+          Forget them
+        </button>
+      </div>
+    </section>
   );
 }
 

@@ -3,7 +3,9 @@
  * batches of 500) → export.
  */
 
+import { strToU8, zipSync } from 'fflate';
 import type { CheckResult, DocumentType, LinkStatus } from '@/types/link';
+import type { ExportStats } from '@/lib/exporters/replacement-map';
 import { streamCheckResults, StreamError } from './stream-check-results';
 
 /** A link as it arrives over JSON (dates are ISO strings). */
@@ -100,6 +102,16 @@ export interface ExportedFile {
   filename: string;
   blob: Blob;
   text: string;
+  /** What the export changed, from the X-Necrolink-Stats header. */
+  stats?: ExportStats;
+}
+
+/** A checked document, kept so several can be downloaded together. */
+export interface ScannedDocument {
+  doc: ExtractedDocument;
+  content: string | undefined;
+  results: ClientResult[];
+  selected: ReadonlySet<string>;
 }
 
 const FIXABLE: ReadonlySet<LinkStatus> = new Set(['ghost', 'zombie', 'lost']);
@@ -136,7 +148,76 @@ export async function exportDocument(
   const disposition = response.headers.get('content-disposition') ?? '';
   const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'necrolink-export.md';
   const text = await response.text();
-  return { filename, text, blob: new Blob([text], { type: response.headers.get('content-type') ?? 'text/plain' }) };
+  let stats: ExportStats | undefined;
+  try {
+    stats = JSON.parse(response.headers.get('x-necrolink-stats') ?? '') as ExportStats;
+  } catch {
+    // Header missing: the summary shows a dash for this file
+  }
+  return {
+    filename,
+    text,
+    blob: new Blob([text], { type: response.headers.get('content-type') ?? 'text/plain' }),
+    ...(stats ? { stats } : {}),
+  };
+}
+
+/** "paper.md" twice in one zip → "paper.md", "paper-2.md". */
+function uniqueName(name: string, taken: Set<string>): string {
+  let candidate = name;
+  for (let n = 2; taken.has(candidate); n++) candidate = name.replace(/(\.[^.]*)?$/, (ext) => `-${n}${ext}`);
+  taken.add(candidate);
+  return candidate;
+}
+
+const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+
+/** Markdown table of what was fixed in each file of a batch export. */
+export function batchSummary(rows: Array<{ source: string; file: ExportedFile }>, now: Date): string {
+  const lines = [
+    '# 👻 Necrolink batch export',
+    '',
+    `Exported on ${now.toISOString().slice(0, 10)}: ${rows.length} ${rows.length === 1 ? 'document' : 'documents'}.`,
+    '',
+    '| Document | Fixed file | Ghosts resurrected | Zombies flagged | Lost souls | Unchanged |',
+    '| --- | --- | ---: | ---: | ---: | ---: |',
+  ];
+  for (const { source, file } of rows) {
+    const s = file.stats;
+    const n = (v: number | undefined) => (v === undefined ? '–' : String(v));
+    lines.push(`| ${cell(source)} | ${cell(file.filename)} | ${n(s?.ghosts)} | ${n(s?.zombies)} | ${n(s?.lost)} | ${n(s?.unchanged)} |`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * Export several documents as one zip: every fixed document (or report, for
+ * PDFs) plus necrolink-summary.md. Documents are exported one at a time.
+ */
+export async function exportBatch(
+  documents: ScannedDocument[],
+  now: Date = new Date(),
+  exportOne: typeof exportDocument = exportDocument
+): Promise<ExportedFile> {
+  const taken = new Set(['necrolink-summary.md']);
+  const entries: Record<string, Uint8Array> = {};
+  const rows: Array<{ source: string; file: ExportedFile }> = [];
+
+  for (const { doc, content, results, selected } of documents) {
+    const file = await exportOne(doc, content, results, selected);
+    const name = uniqueName(file.filename, taken);
+    entries[name] = strToU8(file.text);
+    rows.push({ source: doc.filename, file: { ...file, filename: name } });
+  }
+
+  const summary = batchSummary(rows, now);
+  entries['necrolink-summary.md'] = strToU8(summary);
+  const zip = zipSync(entries, { mtime: now });
+  return {
+    filename: `necrolink-${now.toISOString().slice(0, 10)}.zip`,
+    text: summary,
+    blob: new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }),
+  };
 }
 
 /** Save a file in the browser. */
